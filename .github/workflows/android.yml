@@ -70,6 +70,12 @@ jobs:
       - name: Expo SDK 58 sürümlerini eşitle
         run: npx expo install --fix
 
+      - name: Bağımlılık ağacı (tanı için)
+        run: npm ls expo babel-preset-expo @expo/cli @expo/metro-config react-native || true
+
+      - name: JS paketini derle (hızlı kontrol)
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/js-check"
+
       - name: Sürümü oku
         run: echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_ENV"
 
