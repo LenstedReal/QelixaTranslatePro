@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+web-build/
+# Native folders are generated in CI with `expo prebuild` (Continuous Native Generation)
+/android
+/ios
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.local
+npm-debug.*
+*.log

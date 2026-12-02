@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+.wrangler/
+dist/
+qelixa-mobile/android/
+qelixa-mobile/ios/
+*.keystore
+*.jks

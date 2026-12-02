@@ -1,0 +1,5 @@
+# Microsoft Edge "Read Aloud" voices via the open-source edge-tts library.
+# 7.3.0+ is required since Microsoft's token change of October 2026; <8 keeps API changes out.
+edge-tts>=7.3.1,<8
+# Translation reports (MongoDB Atlas, auto-deleted by a TTL index)
+pymongo[srv]>=4.13,<5

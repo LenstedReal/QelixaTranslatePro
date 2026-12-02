@@ -1,0 +1,29 @@
+# Render Blueprint — Qelixa sunucusu (sesli okuma + çeviri bildirimleri).
+# Render › New › Blueprint › bu repoyu seç. MONGODB_URI'yi sorduğunda Atlas bağlantı adresini yapıştır.
+services:
+  - type: web
+    name: qelixa-server
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: qelixa-server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # Worker ile ortak gizli anahtar. Render üretir; aynı değeri GitHub'da QELIXA_SERVER_KEY secret'ı olarak ekle.
+      - key: SERVER_KEY
+        generateValue: true
+      # MongoDB Atlas bağlantı adresi (mongodb+srv://...). velvetcakeai'deki kümeyi de kullanabilirsin.
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: qelixa
+      # Bildirimler bu kadar gün sonra MongoDB tarafından otomatik silinir (gizlilik politikasında 90 gün yazar).
+      - key: REPORT_TTL_DAYS
+        value: "90"
+      - key: RATE_LIMIT_PER_MIN
+        value: "60"

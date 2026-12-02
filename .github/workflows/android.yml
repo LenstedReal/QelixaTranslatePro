@@ -1,0 +1,138 @@
+name: Android APK
+
+# Qelixa Translate Pro için kurulabilir APK üretir ve Releases › "Latest APK" altına koyar.
+# main'e her gönderimde (uygulama dosyaları değişince) ve elle (Actions › Run workflow) çalışır.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'qelixa-mobile/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Birim testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: qelixa-mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx expo install --fix
+      - run: npm test
+      - name: Tip denetimi (bilgi amaçlı)
+        run: npx tsc --noEmit || echo "::warning::TypeScript uyarı verdi; APK derlemesini durdurmaz."
+
+  apk:
+    name: APK derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: qelixa-mobile
+    env:
+      # Uygulamanın konuşacağı Worker adresi (Settings › Secrets and variables › Actions › Variables)
+      EXPO_PUBLIC_QELIXA_API_URL: ${{ vars.EXPO_PUBLIC_QELIXA_API_URL }}
+      EXPO_PUBLIC_QELIXA_APP_KEY: ${{ secrets.APP_KEY }}
+      # İsteğe bağlı: kendi imza anahtarın (Play Store için gerekli). Yoksa şablon anahtarla imzalanır.
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Paketleri kur
+        run: npm install --no-audit --no-fund
+
+      - name: Expo SDK 58 sürümlerini eşitle
+        run: npx expo install --fix
+
+      - name: Sürümü oku
+        run: echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_ENV"
+
+      - name: Sunucu adresi kontrolü
+        run: |
+          if [ -z "$EXPO_PUBLIC_QELIXA_API_URL" ]; then
+            echo "::warning::EXPO_PUBLIC_QELIXA_API_URL değişkeni boş. Uygulama açılır ama çeviri için Ayarlar › Çeviri Motoru'ndan adres girilmesi gerekir."
+          else
+            echo "Worker adresi: $EXPO_PUBLIC_QELIXA_API_URL"
+          fi
+
+      - name: Android projesini üret
+        run: npx expo prebuild --platform android --clean
+        env:
+          CI: 1
+
+      - name: Gradle ayarları
+        working-directory: qelixa-mobile/android
+        run: |
+          sed -i -e '/^org.gradle.jvmargs=/d' -e '/^android.enableMinifyInReleaseBuilds=/d' -e '/^android.enableShrinkResourcesInReleaseBuilds=/d' gradle.properties
+          {
+            echo ''; echo 'org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g'
+            echo 'android.enableMinifyInReleaseBuilds=false'
+            echo 'android.enableShrinkResourcesInReleaseBuilds=false'
+          } >> gradle.properties
+
+      - name: APK (ve imza anahtarı varsa AAB) derle
+        working-directory: qelixa-mobile/android
+        run: |
+          ARGS="--no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a"
+          TASKS="assembleRelease"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            ARGS="$ARGS -Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.keystore"
+            ARGS="$ARGS -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD"
+            ARGS="$ARGS -Pandroid.injected.signing.key.alias=${KEY_ALIAS:-qelixa}"
+            ARGS="$ARGS -Pandroid.injected.signing.key.password=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            TASKS="assembleRelease bundleRelease"
+            echo "Kendi imza anahtarınla imzalanıyor (AAB de üretilecek)."
+          else
+            echo "İmza anahtarı yok: test için şablon anahtarla imzalanıyor."
+          fi
+          ./gradlew $TASKS $ARGS
+
+      - name: Dosyaları hazırla
+        run: |
+          mkdir -p ../dist
+          cp android/app/build/outputs/apk/release/app-release.apk ../dist/qelixa-translate-pro.apk
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab ../dist/qelixa-translate-pro.aab
+          fi
+          ls -la ../dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qelixa-android
+          path: dist/*
+
+      - name: Releases'e koy
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Latest APK
+          body: "Qelixa Translate Pro ${{ env.APP_VERSION }} — en son Android derlemesi (commit ${{ github.sha }}). Kurmak için qelixa-translate-pro.apk dosyasını indirip açın."
+          files: dist/qelixa-translate-pro.apk
+          make_latest: true

@@ -1,0 +1,28 @@
+name: Qelixa server tests
+
+# Render'daki Python sunucusunun testleri (Render, Blueprint ile kendisi yayınlar).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'qelixa-server/**'
+      - 'render.yaml'
+      - '.github/workflows/server.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: qelixa-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+      - name: Testler (sahte edge-tts ile, ağ gerekmez)
+        run: python -I -m unittest discover -s tests -v

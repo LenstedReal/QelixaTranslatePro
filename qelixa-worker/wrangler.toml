@@ -1,0 +1,63 @@
+name = "qelixa-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Workers AI (M2M100) — required, always available as the base / fallback engine.
+[ai]
+binding = "AI"
+
+# Per-IP rate limits (requests per 60 s). Adjust "limit" if needed.
+[[ratelimits]]
+name = "TRANSLATE_LIMITER"
+namespace_id = "2027"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[[ratelimits]]
+name = "SPEAK_LIMITER"
+namespace_id = "2028"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[[ratelimits]]
+name = "EXTRACT_LIMITER"
+namespace_id = "2029"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[vars]
+MAX_CHARS = "4000"
+# Mobile only: leave empty so browsers cannot read API responses (no CORS).
+ALLOWED_ORIGINS = ""
+# Translation engine. Default: Meta M2M100 1.2B only (Cloudflare Workers AI).
+#   "m2m100" = only Meta M2M100 (default)
+#   "auto"   = Microsoft Translator first when AZURE_TRANSLATOR_KEY is set, Meta M2M100 as fallback
+#   "azure"  = only Microsoft Translator
+TRANSLATE_ENGINE = "m2m100"
+# Qelixa server on Render (Microsoft Edge voices via edge-tts + translation reports in MongoDB).
+# The GitHub Actions deploy fills it from the repository variable QELIXA_SERVER_URL.
+QELIXA_SERVER_URL = ""
+# Shown on the public /privacy, /terms and /data-deletion pages (Google Play needs a contact).
+SUPPORT_EMAIL = ""
+DEVELOPER_NAME = "LenstedReal"
+# Optional Azure resources (e.g. "westeurope"). Keys are secrets, see below.
+AZURE_SPEECH_REGION = ""
+AZURE_TRANSLATOR_REGION = ""
+
+# No request logging: texts are never written to logs (privacy policy: not stored).
+[observability]
+enabled = false
+
+# Secrets (never put them in this file; the GitHub Actions deploy sets them):
+#   QELIXA_SERVER_KEY      same value as SERVER_KEY on Render (required when Render sets one)
+#   APP_KEY                optional header check (X-Qelixa-Key)
+#   AZURE_SPEECH_KEY       optional, official Azure voices as a second voice provider
+#   AZURE_TRANSLATOR_KEY   optional, only used when TRANSLATE_ENGINE is "auto" or "azure"
+# (A key inside an APK can be extracted, so the rate limits above are the real protection.)

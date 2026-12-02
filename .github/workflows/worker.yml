@@ -1,0 +1,85 @@
+name: Cloudflare Worker
+
+# Worker'ı test eder ve Cloudflare'e yayınlar (PC veya Termux gerekmez).
+# Gerekli secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# İsteğe bağlı variables: QELIXA_SERVER_URL, SUPPORT_EMAIL
+# İsteğe bağlı secrets: QELIXA_SERVER_KEY, APP_KEY, AZURE_SPEECH_KEY, AZURE_TRANSLATOR_KEY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'qelixa-worker/**'
+      - '.github/workflows/worker.yml'
+
+concurrency:
+  group: worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: qelixa-worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      QELIXA_SERVER_URL: ${{ vars.QELIXA_SERVER_URL }}
+      SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+      QELIXA_SERVER_KEY: ${{ secrets.QELIXA_SERVER_KEY }}
+      APP_KEY: ${{ secrets.APP_KEY }}
+      AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+      AZURE_TRANSLATOR_KEY: ${{ secrets.AZURE_TRANSLATOR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Paketleri kur
+        run: npm install --no-audit --no-fund
+
+      - name: Testler
+        run: npm test
+
+      - name: Ayarları yaz (wrangler.toml)
+        run: |
+          set_var() {
+            # Replaces  NAME = "..."  in [vars]; values never contain a double quote.
+            node -e '
+              const fs = require("fs");
+              const [name, value] = process.argv.slice(1);
+              const file = "wrangler.toml";
+              const src = fs.readFileSync(file, "utf8");
+              const re = new RegExp("^" + name + " = \".*\"$", "m");
+              if (!re.test(src)) { console.error("missing " + name); process.exit(1); }
+              fs.writeFileSync(file, src.replace(re, name + " = " + JSON.stringify(value)));
+            ' "$1" "$2"
+          }
+          if [ -n "$QELIXA_SERVER_URL" ]; then set_var QELIXA_SERVER_URL "${QELIXA_SERVER_URL%/}"; fi
+          if [ -n "$SUPPORT_EMAIL" ]; then set_var SUPPORT_EMAIL "$SUPPORT_EMAIL"; fi
+          grep -E '^(QELIXA_SERVER_URL|SUPPORT_EMAIL|TRANSLATE_ENGINE) =' wrangler.toml
+
+      - name: Yayınla
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secret'ları yok; yayın atlandı (testler geçti)."
+            exit 0
+          fi
+          npx wrangler deploy | tee deploy.log
+          for name in QELIXA_SERVER_KEY APP_KEY AZURE_SPEECH_KEY AZURE_TRANSLATOR_KEY; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx wrangler secret put "$name" > /dev/null && echo "secret $name ayarlandı"
+            fi
+          done
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          if [ -n "$URL" ]; then
+            echo "### Worker yayında: $URL" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Sağlık: $URL/v1/health" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Gizlilik politikası (Play Console için): $URL/privacy" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Veri silme sayfası: $URL/data-deletion" >> "$GITHUB_STEP_SUMMARY"
+            echo "Bu adresi GitHub değişkeni EXPO_PUBLIC_QELIXA_API_URL olarak kaydet: $URL"
+          fi
