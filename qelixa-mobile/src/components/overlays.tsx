@@ -201,7 +201,7 @@ function LanguageSheet({ state, onClose }: { state: PickOptions | null; onClose:
   if (!mounted || !s) return null;
   const q = query.trim().toLocaleLowerCase('tr-TR');
   const items = [
-    ...(s.includeAuto ? [{ code: AUTO, name: languageName(AUTO), native: 'Cihazda tahmin edilir' }] : []),
+    ...(s.includeAuto ? [{ code: AUTO, name: languageName(AUTO), native: '' }] : []),
     ...LANGUAGES.map((l) => ({ code: l.code, name: l.name, native: l.native })),
   ].filter((l) => !q || l.name.toLocaleLowerCase('tr-TR').includes(q) || l.native.toLowerCase().includes(q) || l.code === q);
 
@@ -250,23 +250,22 @@ function LanguageSheet({ state, onClose }: { state: PickOptions | null; onClose:
                   minHeight: t.sp(42),
                   flexDirection: 'row',
                   alignItems: 'center',
-                  paddingHorizontal: t.sp(10),
+                  paddingHorizontal: t.sp(12),
                   paddingVertical: t.sp(4),
                   borderRadius: t.radius.md,
                   gap: t.sp(10),
                   backgroundColor: active ? t.c.accentSoft : pressed ? (t.dark ? 'rgba(255,255,255,0.04)' : t.c.bgAlt) : 'transparent',
                 })}
               >
-                <View style={{ width: t.sp(30) }}>
-                  <T v="caption" color={t.c.muted}>
-                    {l.code === AUTO ? 'OTO' : l.code.toUpperCase()}
-                  </T>
-                </View>
                 <View style={{ flex: 1 }}>
-                  <T v="label">{l.name}</T>
-                  <T v="caption" weight="regular" color={t.c.muted}>
-                    {l.native}
+                  <T v="label" numberOfLines={1}>
+                    {l.name}
                   </T>
+                  {l.native && l.native !== l.name ? (
+                    <T v="caption" weight="regular" color={t.c.muted} numberOfLines={1}>
+                      {l.native}
+                    </T>
+                  ) : null}
                 </View>
                 {active ? <Icon name="check" size={t.sp(17)} color={t.c.accent} /> : null}
               </Pressable>
@@ -274,7 +273,7 @@ function LanguageSheet({ state, onClose }: { state: PickOptions | null; onClose:
           })}
           {items.length === 0 ? (
             <T v="small" color={t.c.muted} style={{ textAlign: 'center', padding: 20 }}>
-              Eşleşen dil bulunamadı.
+              Sonuç bulunamadı.
             </T>
           ) : null}
         </ScrollView>

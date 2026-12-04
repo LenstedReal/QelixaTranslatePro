@@ -86,13 +86,13 @@ export function OfflineScreen() {
       <PageHeader title="Çevrimdışı Paketler" />
       <Body>
         <Box title="Çeviri için internet gerekir">
-          Şu an indirilebilir bir çevrimdışı dil paketi yok; internet yokken yeni çeviri yapılamaz. Telefonunuzda saklanan geçmiş, kaydedilenler ve sözlük ise internet olmadan da açılır.
+          Çevrimdışı dil paketleri henüz yok. İnternet yokken yeni çeviri yapılamaz; geçmiş, kaydedilenler ve sözlük yine açılır.
         </Box>
-        <SCard icon="smartphone" title="Telefonunuzdaki Veriler">
+        <SCard icon="smartphone" title="Bu Telefondaki Veriler">
           <SRow icon="history" label="Geçmiş" value={String(app.history.length)} />
           <SRow icon="star" label="Kaydedilenler" value={String(favorites)} />
           <SRow icon="bookOpen" label="Sözlük Terimleri" value={String(app.glossary.length)} />
-          <SRow icon="share" label="Verilerimi Dışa Aktar" hint="Geçmişiniz ve sözlüğünüz metin olarak paylaşılır." chevron onPress={() => void exportData()} />
+          <SRow icon="share" label="Verilerimi Dışa Aktar" hint="Geçmiş ve sözlük metin olarak paylaşılır." chevron onPress={() => void exportData()} />
         </SCard>
       </Body>
     </View>
@@ -126,21 +126,20 @@ export function AboutScreen() {
             <Signature width={t.px(150)} lineWidth={t.px(80)} />
           </View>
         </View>
-        <P>Qelixa Translate Pro; yazdığınız metni, sesinizi, fotoğraftaki yazıları, belgeleri ve web sayfalarını çevirir, çevirileri sesli okur. Hesap gerekmez; geçmişiniz, kaydettikleriniz ve sözlüğünüz yalnızca telefonunuzda durur.</P>
+        <P>Metni, sesi, fotoğraftaki yazıyı, belgeleri ve web sayfalarını çevirir; çevirileri sesli okur. Hesap gerekmez. Geçmişiniz, kaydedilenler ve sözlüğünüz yalnızca bu telefonda saklanır.</P>
         <SCard icon="info" title="Uygulama">
-          <Pressable onPress={onVersion} accessibilityRole="text" accessibilityLabel={`Sürüm ${APP_VERSION}, 2027`}>
-            <SRow icon="sparkles" label="Sürüm" right={<T v="small" weight="medium" color={t.c.accent} style={{ fontSize: t.fs(12) }}>{`v${APP_VERSION} (2027)`}</T>} />
+          <Pressable onPress={onVersion} accessibilityRole="text" accessibilityLabel={`Sürüm ${APP_VERSION}`}>
+            <SRow icon="sparkles" label="Sürüm" value={APP_VERSION} />
           </Pressable>
           <SRow icon="shieldCheck" label="Gizlilik Politikası" chevron onPress={() => navigate('privacy')} />
           <SRow icon="fileText" label="Kullanım Şartları" chevron onPress={() => navigate('terms')} />
           {app.apiUrl ? (
-            <SRow icon="messages" label="İletişim" hint="Soru ve talepleriniz için iletişim bilgisi web sayfasındadır." external onPress={() => void Linking.openURL(`${app.apiUrl}/privacy#iletisim`).catch(() => undefined)} />
+            <SRow icon="messages" label="İletişim" external onPress={() => void Linking.openURL(`${app.apiUrl}/privacy#iletisim`).catch(() => undefined)} />
           ) : null}
         </SCard>
-        <Box title="Yapay zekâ uyarısı" tone="red">
+        <Box title="Yapay Zekâ ile Çeviri" tone="red">
           {AI_NOTICE}
         </Box>
-        <P color={t.c.muted}>“2027” rozeti markanın tasarım öğesidir; resmî bir sertifika veya onay anlamına gelmez.</P>
       </Body>
     </View>
   );
@@ -161,31 +160,31 @@ export function PrivacyScreen() {
       <PageHeader title="Gizlilik Politikası" />
       <Body>
         <Box title="Kısaca">
-          Hesap yok; anonim hesap da açılmaz. Çevirdiğiniz ve sesli okunan metinler sunucularımızda saklanmaz. Fotoğraflar telefonunuzdan çıkmaz. Reklam, analitik ve izleme yok; verileriniz satılmaz.
+          Hesap yok, anonim hesap da açılmaz. Çevirdiğiniz ve sesli okunan metinler saklanmaz. Fotoğraflar telefonunuzdan çıkmaz. Reklam, analitik ve izleme yok; verileriniz satılmaz.
         </Box>
         <SCard icon="shieldCheck" title="Veriler ve Saklama Süreleri">
-          <Item icon="languages" label="Çevrilecek metin" text="Çevir’e dokunduğunuzda çeviri için Cloudflare’a gönderilir. Saklanmaz; yalnızca işlem sırasında bellekte tutulur." />
-          <Item icon="volume" label="Sesli okunan metin" text="Dinle’ye dokunduğunuzda doğal ses için Cloudflare ve Render üzerinden Microsoft’un sesli okuma hizmetine gönderilir. Sunucularda saklanmaz; ses yalnızca telefonunuzda geçici olarak tutulur." />
-          <Item icon="link" label="Web sayfası adresi" text="Sayfa, sunucumuz tarafından indirilip metni çıkarılır; ziyaret edilen site sizin IP adresinizi görmez. Saklanmaz." />
-          <Item icon="mic" label="Mikrofon" text="Yalnızca mikrofon düğmesine bastığınızda kullanılır. Sesiniz telefonunuzun konuşma tanıma hizmetinde (Android’de Google, iPhone’da Apple) yazıya çevrilir; Qelixa ses kaydı tutmaz." />
-          <Item icon="camera" label="Kamera ve galeri" text="Yalnızca düğmeye bastığınızda kullanılır. Yazı telefonunuzun içinde okunur (Android’de Google ML Kit, iPhone’da Apple Vision); görsel hiçbir sunucuya gönderilmez." />
-          <Item icon="flag" label="Çeviri bildirimi" text="Yalnızca Bildir’i kullanırsanız kaynak metin, çeviri, diller, seçtiğiniz neden ve notunuz IP adresi veya cihaz kimliği olmadan MongoDB Atlas’ta saklanır; 90 gün sonra otomatik silinir." />
-          <Item icon="lock" label="IP adresi" text="Her istekte kötüye kullanımı önleyen sayaçta kullanılır ve 60 saniye sonra silinir." />
+          <Item icon="languages" label="Çevrilecek metin" text="Çevir’e dokunduğunuzda çevrilmek üzere Cloudflare’a gönderilir. Saklanmaz; yalnızca çeviri yapılırken bellekte tutulur." />
+          <Item icon="volume" label="Sesli okunan metin" text="Doğal sesle Dinle’ye dokunduğunuzda Cloudflare ve Render aracılığıyla Microsoft’un sesli okuma hizmetine gönderilir. Bu hizmetlerde saklanmaz; oluşan ses yalnızca telefonunuzda geçici olarak tutulur." />
+          <Item icon="link" label="Web sayfası adresi" text="Sayfayı Qelixa sizin yerinize açar ve metnini alır; bu yüzden site sizin IP adresinizi görmez. Adres saklanmaz." />
+          <Item icon="mic" label="Mikrofon" text="Yalnızca mikrofon düğmesine bastığınızda kullanılır. Sesiniz, telefonunuzun konuşma tanıma hizmetiyle (Android’de Google, iPhone’da Apple) yazıya dönüştürülür; Qelixa ses kaydı tutmaz." />
+          <Item icon="camera" label="Kamera ve galeri" text="Yalnızca kamera veya galeri düğmesine bastığınızda kullanılır. Yazı telefonunuzun içinde okunur (Android’de Google ML Kit, iPhone’da Apple Vision); görsel telefonunuzdan dışarı gönderilmez." />
+          <Item icon="flag" label="Çeviri bildirimi" text="Yalnızca Bildir’i kullanırsanız kaynak metin, çeviri, diller, seçtiğiniz neden ve notunuz MongoDB Atlas’ta saklanır. IP adresi ve cihaz kimliği kaydedilmez. Bildirim 90 gün sonra kendiliğinden silinir." />
+          <Item icon="lock" label="IP adresi" text="Her istekte, kötüye kullanımı önleyen sayaçta kullanılır ve 60 saniye sonra silinir." />
         </SCard>
-        <SCard icon="smartphone" title="Telefonunuzdaki Veriler">
-          <P>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi alanında durur ve telefon yedeklerine (Google Drive vb.) dahil edilmez. Ayarlar › Gizlilik ve Güvenlik › Tüm Verilerimi Sil ile veya uygulamayı kaldırarak tamamen silinir. Geçmiş kaydını Ayarlar’dan kapatabilirsiniz.</P>
+        <SCard icon="smartphone" title="Bu Telefondaki Veriler">
+          <P>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi alanında saklanır ve telefon yedeklerine (Google Drive vb.) dahil edilmez. Hepsi Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil ile veya uygulamayı kaldırarak tamamen silinir. Geçmişin kaydedilmesini aynı bölümden kapatabilirsiniz.</P>
           <SecondaryButton text="Ayarlar’a Git" icon="settings" onPress={() => navigate('settings')} />
         </SCard>
         <SCard icon="globe" title="Hizmet Sağlayıcılar">
-          <P>Cloudflare, Inc. (çeviri ve uygulamanın sunucusu), Render Services, Inc. (sesli okuma ve bildirim sunucusu), MongoDB, Inc. (bildirim veritabanı), Microsoft Corporation (sesli okuma), Google LLC (Android’de konuşma tanıma ve ML Kit), Apple Inc. (iPhone’da konuşma tanıma ve Vision). Bu şirketler verileri yalnızca hizmeti sunmak için işler; IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarındaki süre boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez.</P>
+          <P>Cloudflare, Inc. (çeviri ve uygulamanın altyapısı), Render Services, Inc. (sesli okuma ve bildirimlerin altyapısı), MongoDB, Inc. (bildirimlerin saklanması), Microsoft Corporation (sesli okuma), Google LLC (Android’de konuşma tanıma ve ML Kit), Apple Inc. (iPhone’da konuşma tanıma ve Vision). Bu şirketler verileri yalnızca hizmeti sunmak için işler; IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süre boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez.</P>
         </SCard>
         <SCard icon="info" title="Diğer">
           <Item icon="mic" label="İzinler" text="Mikrofon ve kamera yalnızca ilgili düğmeye bastığınızda kullanılır; arka planda dinleme yapılmaz. Konum, rehber veya reklam kimliği izni istenmez." />
-          <Item icon="lock" label="Güvenlik" text="Tüm bağlantılar HTTPS ile şifrelenir. Hizmet şifreleri yalnızca sunucularda tutulur, uygulamada bulunmaz." />
+          <Item icon="lock" label="Güvenlik" text="Tüm bağlantılar şifrelidir (HTTPS). Hizmetlere erişim şifreleri uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır." />
           <Item icon="user" label="Çocuklar" text="Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz." />
-          <Item icon="shieldCheck" label="Haklarınız (KVKK ve GDPR)" text="Sunucularımızda size bağlanabilecek bir hesap veya içerik kaydı yoktur. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesi için web sayfasındaki iletişim adresine yazın." />
+          <Item icon="shieldCheck" label="Haklarınız (KVKK ve GDPR)" text="Qelixa’da size bağlanabilecek bir hesap veya içerik kaydı tutulmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için web sayfasındaki iletişim adresine yazın." />
         </SCard>
-        <Box title="Yapay zekâ ile çeviri" tone="red">
+        <Box title="Yapay Zekâ ile Çeviri" tone="red">
           {AI_NOTICE}
         </Box>
         <WebLink path="/privacy" label="Politikanın Web Sürümü" />
@@ -202,16 +201,16 @@ export function TermsScreen() {
     <View style={{ flex: 1 }}>
       <PageHeader title="Kullanım Şartları" />
       <Body>
-        <Box title="Yapay zekâ uyarısı" tone="red">
+        <Box title="Yapay Zekâ ile Çeviri" tone="red">
           {`${AI_NOTICE} Çeviriler profesyonel tercümanın yerini tutmaz ve resmî belge olarak kullanılamaz.`}
         </Box>
         <SCard icon="fileText" title="Şartlar">
           <Item icon="sparkles" label="1. Hizmet" text="Qelixa Translate Pro; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Çeviriler yapay zekâ ile üretilir." />
-          <Item icon="shieldCheck" label="2. Kabul edilebilir kullanım" text="Uygulamayı yasa dışı içerik, nefret söylemi, taciz, dolandırıcılık veya başkalarının haklarını ihlal eden içerikler için kullanmayın. Sunuculara otomatik toplu istek göndermeyin, istek sınırlarını aşmaya çalışmayın. Uygunsuz veya hatalı bir çeviride Bildir düğmesini kullanın." />
-          <Item icon="globe" label="3. Üçüncü taraf hizmetler" text="Çeviri ve sesli okuma Cloudflare, Render ve Microsoft hizmetlerine dayanır. Ücretsiz kullanım sınırları dolduğunda veya bu hizmetler kesintiye uğradığında özellikler geçici olarak çalışmayabilir; sesli okuma bu durumda telefonun sesine geçer." />
-          <Item icon="user" label="4. İçeriğiniz" text="Çevirdiğiniz metinler size aittir. Metinler yalnızca hizmeti sunmak için işlenir ve sunucularda saklanmaz (bkz. Gizlilik Politikası)." />
+          <Item icon="shieldCheck" label="2. Kabul edilebilir kullanım" text="Uygulamayı yasa dışı içerik, nefret söylemi, taciz, dolandırıcılık veya başkalarının haklarını ihlal eden içerikler için kullanmayın. Hizmete otomatik toplu istek göndermeyin, istek sınırlarını aşmaya çalışmayın, hizmeti tersine mühendislikle kötüye kullanmayın. Uygunsuz veya hatalı bir çeviriyle karşılaşırsanız Bildir düğmesini kullanın." />
+          <Item icon="globe" label="3. Üçüncü taraf hizmetler" text="Çeviri ve sesli okuma Cloudflare, Render ve Microsoft hizmetlerine dayanır. Bu hizmetlerin ücretsiz kullanım sınırları dolduğunda veya hizmetler kesintiye uğradığında bazı özellikler geçici olarak çalışmayabilir; bu durumda sesli okuma telefonun sesiyle devam eder." />
+          <Item icon="user" label="4. İçeriğiniz" text="Çevirdiğiniz metinler size aittir. Metinler yalnızca hizmeti sunmak için işlenir ve saklanmaz (bkz. Gizlilik Politikası)." />
           <Item icon="alert" label="5. Garanti reddi ve sorumluluk" text="Uygulama “olduğu gibi” sunulur. Çevirilerin doğruluğu, eksiksizliği veya belirli bir amaca uygunluğu garanti edilmez. Yasaların izin verdiği ölçüde, çevirilere dayanılarak verilen kararlardan doğan zararlardan geliştirici sorumlu tutulamaz." />
-          <Item icon="refresh" label="6. Değişiklikler ve iletişim" text="Bu şartlar güncellenebilir; güncel hali uygulamada ve web sayfasındadır. Sorularınız için web sayfasındaki iletişim adresine yazabilirsiniz." />
+          <Item icon="refresh" label="6. Değişiklikler ve iletişim" text="Bu şartlar güncellenebilir; güncel hâli uygulamada ve web sayfasında yayımlanır. Sorularınız için web sayfasındaki iletişim adresine yazabilirsiniz." />
         </SCard>
         <WebLink path="/terms" label="Şartların Web Sürümü" />
       </Body>

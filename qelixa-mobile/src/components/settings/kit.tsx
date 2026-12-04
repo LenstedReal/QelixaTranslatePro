@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
-import { useTheme } from '../../theme/theme';
+import type { AccentKey } from '../../lib/model';
+import { ACCENTS, useTheme } from '../../theme/theme';
 import { Icon, type IconName } from '../Icon';
 import { T } from '../ui';
 
@@ -110,7 +111,7 @@ export function SRow({
     </>
   );
   const base: ViewStyle = {
-    minHeight: v(49),
+    minHeight: Math.max(v(49), 44),
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.px(12),
@@ -254,6 +255,60 @@ export function SStepBtn({ text, label, onPress, disabled }: { text: string; lab
         {text}
       </T>
     </Pressable>
+  );
+}
+
+/**
+ * Accent colour picker: compact round swatches. The selected one carries a thin ring and a check,
+ * so the choice reads at a glance without a separate label.
+ */
+export function SSwatches({ keys, value, onChange }: { keys: readonly AccentKey[]; value: AccentKey; onChange: (k: AccentKey) => void }) {
+  const { t, v } = useV();
+  const d = v(30);
+  const ring = Math.max(1.5, t.px(3));
+  const outer = d + ring * 4;
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Vurgu Rengi" style={{ flexDirection: 'row', alignItems: 'center', gap: v(4) }}>
+      {keys.map((k) => {
+        const active = value === k;
+        const light = k === 'silver';
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityLabel={ACCENTS[k].label}
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(k)}
+            hitSlop={{ top: v(8), bottom: v(8), left: 2, right: 2 }}
+            style={({ pressed }) => ({
+              width: outer,
+              height: outer,
+              borderRadius: outer / 2,
+              borderWidth: ring * 0.6,
+              borderColor: active ? ACCENTS[k].color : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <View
+              style={{
+                width: d,
+                height: d,
+                borderRadius: d / 2,
+                backgroundColor: ACCENTS[k].color,
+                borderWidth: t.m.hair,
+                borderColor: t.dark ? 'rgba(255,255,255,0.18)' : 'rgba(16,20,26,0.18)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {active ? <Icon name="check" size={d * 0.6} color={light ? '#10141A' : '#FFFFFF'} strokeWidth={2.2} /> : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

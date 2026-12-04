@@ -123,7 +123,7 @@ export function ConversationScreen() {
 
   const clear = async () => {
     if (!turns.length) return;
-    const ok = await ui.confirm({ title: 'Konuşma temizlensin mi?', message: 'Bu ekrandaki konuşma silinir. Geçmişe kaydedilen çeviriler kalır.', confirmText: 'Temizle', destructive: true });
+    const ok = await ui.confirm({ title: 'Konuşma temizlensin mi?', message: 'Geçmişteki çeviriler silinmez.', confirmText: 'Temizle', destructive: true });
     if (ok) {
       speaker.stop();
       setTurns([]);
@@ -132,7 +132,7 @@ export function ConversationScreen() {
 
   const copy = async (text: string) => {
     await Clipboard.setStringAsync(text);
-    ui.toast('Kopyalandı.');
+    ui.toast('Çeviri kopyalandı.');
   };
 
   return (
@@ -163,7 +163,7 @@ export function ConversationScreen() {
           <EmptyState
             icon="messages"
             title="Konuşmaya başlayın"
-            text="Sırası gelen kişi kendi dilinin düğmesine dokunup konuşur. Çeviri yazılır ve karşı tarafın dilinde sesli okunur."
+            text="Konuşmak için kendi dilinizin düğmesine dokunun."
           />
         ) : null}
         {turns.map((turn) => {
@@ -196,7 +196,7 @@ export function ConversationScreen() {
                   <View style={{ flexDirection: 'row', gap: 6, alignSelf: turn.side === 'a' ? 'flex-start' : 'flex-end' }}>
                     <IconButton
                       icon={playing && !speaker.isLoading(key) ? 'square' : 'volume'}
-                      label={playing ? 'Okumayı durdur' : 'Çeviriyi dinle'}
+                      label={playing ? 'Durdur' : 'Çeviriyi dinle'}
                       size={t.sp(26)}
                       variant="ghost"
                       active={playing}

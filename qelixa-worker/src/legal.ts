@@ -6,7 +6,7 @@
  *   GET /terms          Kullanım Şartları
  *   GET /data-deletion  Verilerinizi silme
  *
- * The same texts are shown inside the app (Ayarlar › Gizlilik ve Güvenlik).
+ * The same texts are shown inside the app (Ayarlar › Veriler ve Gizlilik).
  */
 import type { QelixaEnv } from './http';
 import { engineOrder } from './translate';
@@ -64,14 +64,14 @@ export function privacyHtml(env: QelixaEnv): string {
 <p><small>Son güncelleme: ${POLICY_DATE}</small></p>
 <div class="box"><strong>Kısaca</strong><ul>
 <li><b>Hesap yok.</b> Üyelik, giriş, e-posta veya telefon numarası istenmez; anonim hesap da açılmaz.</li>
-<li><b>Sunucuda içerik saklanmaz.</b> Çevrilen metin, sesli okunan metin ve girilen web adresleri yalnızca isteği yanıtlamak için işlenir, sonra silinir (saklama süresi: 0 gün).</li>
+<li><b>İçerik saklanmaz.</b> Çevrilen metin, sesli okunan metin ve girilen web adresleri yalnızca isteği yanıtlamak için işlenir, ardından silinir (saklama süresi: 0 gün).</li>
 <li><b>Fotoğraflar telefondan çıkmaz.</b> Görseldeki yazı telefonun içinde okunur.</li>
 <li><b>Reklam, analitik ve izleme yok.</b> Verileriniz satılmaz.</li>
-<li>Geçmiş, kaydedilenler, sözlük ve ayarlar yalnızca telefonunuzdadır; <b>Ayarlar › Tüm Verilerimi Sil</b> ile tamamen silinir.</li>
+<li>Geçmiş, kaydedilenler, sözlük ve ayarlar yalnızca telefonunuzdadır; <b>Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil</b> ile tamamen silinir.</li>
 </ul></div>
 
 <h2 id="iletisim">1. Veri sorumlusu ve iletişim</h2>
-<p>${APP} uygulamasının geliştiricisi: <b>${esc(c.name)}</b>. Gizlilikle ilgili her soru ve talep için: ${c.html}</p>
+<p>${APP} uygulamasının geliştiricisi: <b>${esc(c.name)}</b>. Gizlilikle ilgili tüm soru ve talepleriniz için: ${c.html}</p>
 
 <h2>2. Hangi verileri, neden işliyoruz?</h2>
 <table>
@@ -86,7 +86,7 @@ export function privacyHtml(env: QelixaEnv): string {
 </table>
 
 <h2>3. Telefonunuzda saklananlar</h2>
-<p>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük terimleri, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi depolama alanındadır. Bu veriler telefon yedeklerine (Google Drive vb.) dahil edilmez. <b>Ayarlar › Gizlilik ve Güvenlik › Tüm Verilerimi Sil</b> ile veya uygulamayı kaldırarak tamamen silinir. Geçmiş kaydını Ayarlar’dan kapatabilirsiniz.</p>
+<p>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük terimleri, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi depolama alanındadır. Bu veriler telefon yedeklerine (Google Drive vb.) dahil edilmez. <b>Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil</b> ile veya uygulamayı kaldırarak tamamen silinir. Geçmişin kaydedilmesini aynı bölümden kapatabilirsiniz.</p>
 
 <h2>4. Hizmet sağlayıcılar</h2>
 <p>Aşağıdaki şirketler verileri yalnızca bizim adımıza hizmeti sunmak için işler: <b>Cloudflare, Inc.</b> (sunucu ve Meta M2M100 çeviri modeli), <b>Render Services, Inc.</b> (ses ve bildirim sunucusu), <b>MongoDB, Inc.</b> (bildirim veritabanı), <b>Microsoft Corporation</b> (sesli okuma), <b>Google LLC</b> (Android konuşma tanıma ve ML Kit), <b>Apple Inc.</b> (iPhone konuşma tanıma ve Vision). Bu sağlayıcılar, IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süreler boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez. Verileriniz satılmaz, reklam veya profil oluşturma için kullanılmaz.</p>
@@ -100,22 +100,22 @@ export function privacyHtml(env: QelixaEnv): string {
 <p>Konum, rehber, galeri okuma veya reklam kimliği izni istenmez. Galeriden görsel, telefonun kendi seçicisiyle yalnızca sizin seçtiğiniz tek fotoğraf olarak alınır.</p>
 
 <h2>6. Güvenlik</h2>
-<p>Uygulama ile sunucular arasındaki tüm iletişim HTTPS (TLS) ile şifrelenir. Hizmet şifreleri (anahtarlar) yalnızca sunucularda tutulur, uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır.</p>
+<p>Uygulama ile sunucularımız arasındaki tüm iletişim HTTPS (TLS) ile şifrelenir. Hizmetlere erişim şifreleri yalnızca sunucularda tutulur, uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır.</p>
 
 <h2>7. Çocuklar</h2>
 <p>Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz.</p>
 
 <h2>8. Haklarınız (KVKK ve GDPR)</h2>
-<p>Sunucularımızda size bağlanabilecek bir hesap veya içerik kaydı tutulmadığı için erişilecek ya da silinecek kişisel kayıt bulunmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin silinmesini, 90 günü beklemeden istemek için bize yazın: ${c.html}</p>
+<p>Sunucularımızda size bağlanabilecek bir hesap veya içerik kaydı tutulmadığı için erişilecek ya da silinecek kişisel kayıt bulunmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için bize yazın: ${c.html}</p>
 
 <h2>9. Yapay zekâ ile çeviri</h2>
 <div class="box warn">Çeviriler yapay zekâ ile yapılır ve hata içerebilir. Tıbbi, hukuki veya resmî metinleri kullanmadan önce bir uzmana doğrulatın.</div>
 
 <h2>10. Değişiklikler</h2>
-<p>Bu politika değişirse güncel hali bu sayfada yeni tarihiyle yayımlanır.</p>
+<p>Bu politika değişirse güncel hâli, yeni tarihiyle bu sayfada yayımlanır.</p>
 
 <h2>English summary</h2>
-<p>${APP} has no user accounts. Text you translate, text read aloud and web addresses you enter are processed only to answer the request and are not stored on our servers. Photos are read on the device and never uploaded. Speech is converted by the phone's own speech service (Google/Apple). History, saved items, glossary and settings stay on your phone and are excluded from backups; "Delete all my data" in Settings removes them. If you use "Report translation", the source text, the translation, the languages, the reason and your optional note are stored without IP address or device ID and deleted automatically after 90 days. IP addresses are used for 60 seconds for rate limiting. Processors: Cloudflare, Render, MongoDB, Microsoft, Google, Apple. No ads, analytics or tracking; data is never sold. The app is not directed at children under 13. Translations are AI-generated and may contain mistakes. Contact: ${c.html}</p>`,
+<p>${APP} has no user accounts. Text you translate, text read aloud and web addresses you enter are processed only to answer the request and are not stored on our servers. Photos are read on the device and never uploaded. Speech is converted by the phone's own speech service (Google/Apple). History, saved items, glossary and settings stay on your phone and are excluded from backups; "Delete all my data" in Settings › Data and privacy removes them. If you use "Report translation", the source text, the translation, the languages, the reason and your optional note are stored without IP address or device ID and deleted automatically after 90 days. IP addresses are used for 60 seconds for rate limiting. Processors: Cloudflare, Render, MongoDB, Microsoft, Google, Apple. No ads, analytics or tracking; data is never sold. The app is not directed at children under 13. Translations are AI-generated and may contain mistakes. Contact: ${c.html}</p>`,
   );
 }
 
@@ -135,13 +135,13 @@ export function termsHtml(env: QelixaEnv): string {
 <li>Uygunsuz veya hatalı bir çeviriyle karşılaşırsanız uygulamadaki <b>Bildir</b> düğmesini kullanın.</li>
 </ul>
 <h2>3. Üçüncü taraf hizmetler ve kotalar</h2>
-<p>Çeviri ve sesli okuma, üçüncü taraf altyapılara (Cloudflare, Microsoft, Render) dayanır. Ücretsiz kullanım sınırları dolduğunda veya bu hizmetler kesintiye uğradığında özellikler geçici olarak çalışmayabilir; sesli okuma bu durumda telefonun sesine geçer.</p>
+<p>Çeviri ve sesli okuma, üçüncü taraf altyapılara (Cloudflare, Microsoft, Render) dayanır. Bu hizmetlerin ücretsiz kullanım sınırları dolduğunda veya hizmetler kesintiye uğradığında bazı özellikler geçici olarak çalışmayabilir; bu durumda sesli okuma telefonun sesiyle devam eder.</p>
 <h2>4. İçeriğiniz</h2>
 <p>Çevirdiğiniz metinler size aittir. Metinler yalnızca hizmeti sunmak için işlenir ve sunucularda saklanmaz (bkz. <a href="/privacy">Gizlilik Politikası</a>).</p>
 <h2>5. Garanti reddi ve sorumluluk</h2>
 <p>Uygulama "olduğu gibi" sunulur. Çevirilerin doğruluğu, eksiksizliği veya belirli bir amaca uygunluğu garanti edilmez. Yasaların izin verdiği ölçüde, çevirilere dayanılarak verilen kararlardan doğan zararlardan geliştirici sorumlu tutulamaz.</p>
 <h2>6. Değişiklikler ve iletişim</h2>
-<p>Bu şartlar güncellenebilir; güncel hali bu sayfadadır. İletişim: ${c.html}</p>`,
+<p>Bu şartlar güncellenebilir; güncel hâli bu sayfada yayımlanır. İletişim: ${c.html}</p>`,
   );
 }
 
@@ -153,14 +153,14 @@ export function dataDeletionHtml(env: QelixaEnv): string {
 <p>${APP} <b>hesap oluşturmaz</b>; sunucularımızda size bağlı bir hesap veya içerik kaydı yoktur.</p>
 <h2>Telefonunuzdaki veriler</h2>
 <ol>
-<li>Uygulamada <b>Ayarlar › Gizlilik ve Güvenlik › Tüm Verilerimi Sil</b>’e dokunun ve onaylayın. Geçmiş, kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri kalıcı olarak silinir.</li>
-<li>Ya da uygulamayı telefonunuzdan kaldırın; tüm uygulama verileri de silinir.</li>
+<li>Uygulamada <b>Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil</b>’e dokunun ve onaylayın. Geçmiş, kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri kalıcı olarak silinir.</li>
+<li>Ya da uygulamayı telefonunuzdan kaldırın; tüm uygulama verileri birlikte silinir.</li>
 </ol>
 <h2>Sunucudaki veriler</h2>
 <ul>
 <li>Çevrilen ve sesli okunan metinler ile web adresleri sunucuda saklanmaz (0 gün).</li>
 <li>İstek sınırı için kullanılan IP sayaçları 60 saniye sonra silinir.</li>
-<li>Bildir ile gönderilen bildirimler 90 gün sonra otomatik silinir. Daha önce silinmesini istiyorsanız bize yazın ve bildirimin metnini belirtin: ${c.html}</li>
+<li>Bildir ile gönderilen bildirimler 90 gün sonra otomatik silinir. Daha önce silinmesini istiyorsanız bildirimin metnini belirterek bize yazın: ${c.html}</li>
 </ul>`,
   );
 }

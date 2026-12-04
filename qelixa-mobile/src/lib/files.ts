@@ -15,7 +15,7 @@ export async function pickTextFile(opts: { types: string[]; maxBytes: number; ac
   try {
     res = await DocumentPicker.getDocumentAsync({ type: opts.types, copyToCacheDirectory: true, multiple: false });
   } catch {
-    return { ok: false, message: 'Dosya seçici açılamadı.' };
+    return { ok: false, message: 'Dosyalar açılamadı. Tekrar deneyin.' };
   }
   if (res.canceled) return { ok: false, cancelled: true, message: '' };
   const asset = res.assets[0];
@@ -29,6 +29,6 @@ export async function pickTextFile(opts: { types: string[]; maxBytes: number; ac
     if (text.length > opts.maxBytes * 1.1) return { ok: false, message: 'Dosya çok büyük.' };
     return { ok: true, file: { name: asset.name, size: asset.size ?? text.length, text } };
   } catch {
-    return { ok: false, message: 'Dosya okunamadı. Düz metin dosyası olduğundan emin olun.' };
+    return { ok: false, message: 'Dosya okunamadı. Başka bir dosya deneyin.' };
   }
 }

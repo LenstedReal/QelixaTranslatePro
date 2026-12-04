@@ -9,10 +9,10 @@ import { Input, Spinner, T } from './ui';
 
 export const APP_VERSION_FOR_REPORTS = '1.0.0';
 
-const REASONS: ReadonlyArray<{ key: ReportReason; label: string; hint: string }> = [
-  { key: 'wrong', label: 'Hatalı Çeviri', hint: 'Anlam yanlış, eksik veya bozuk.' },
-  { key: 'offensive', label: 'Rahatsız Edici veya Uygunsuz', hint: 'Hakaret, nefret söylemi, cinsel veya zararlı içerik.' },
-  { key: 'other', label: 'Diğer', hint: 'Başka bir sorun.' },
+const REASONS: ReadonlyArray<{ key: ReportReason; label: string }> = [
+  { key: 'wrong', label: 'Hatalı Çeviri' },
+  { key: 'offensive', label: 'Uygunsuz İçerik' },
+  { key: 'other', label: 'Diğer' },
 ];
 
 export interface ReportTarget {
@@ -50,10 +50,10 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget; onClose
     setSending(false);
     if (res.ok) {
       onClose();
-      ui.toast('Teşekkürler, bildiriminiz iletildi.');
+      ui.toast('Bildiriminiz gönderildi. Teşekkürler.');
       return;
     }
-    setError(res.code === 'NOT_CONFIGURED' || res.code === 'NOT_FOUND' ? 'Bildirim şu anda gönderilemiyor. Daha sonra tekrar deneyin.' : res.message);
+    setError(res.code === 'NOT_CONFIGURED' || res.code === 'NOT_FOUND' ? 'Bildirim gönderilemedi. Daha sonra tekrar deneyin.' : res.message);
   };
 
   return (
@@ -71,7 +71,7 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget; onClose
           </Pressable>
         </View>
         <T v="small" color={t.c.muted}>
-          Bildiriminiz çevirileri iyileştirmek için incelenir. Metin ve çevirisi, IP adresiniz ve cihaz kimliğiniz olmadan gönderilir; 90 gün sonra silinir.
+          Metin ve çeviri, kimliğiniz olmadan gönderilir ve 90 gün sonra silinir.
         </T>
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {REASONS.map((r) => {
@@ -81,17 +81,14 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget; onClose
                 key={r.key}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={`${r.label}. ${r.hint}`}
+                accessibilityLabel={r.label}
                 onPress={() => setReason(r.key)}
-                style={[styles.option, { borderRadius: t.radius.md, borderWidth: t.m.hair, padding: t.sp(9), gap: t.sp(10), borderColor: active ? t.c.accent : t.c.border, backgroundColor: active ? t.c.accentSoft : 'transparent' }]}
+                style={[styles.option, { borderRadius: t.radius.md, borderWidth: t.m.hair, paddingHorizontal: t.sp(12), minHeight: t.sp(44), gap: t.sp(10), borderColor: active ? t.c.accent : t.c.border, backgroundColor: active ? t.c.accentSoft : 'transparent' }]}
               >
                 <View style={[styles.radio, { borderColor: active ? t.c.accent : t.c.silver }]}>{active ? <View style={[styles.dot, { backgroundColor: t.c.accent }]} /> : null}</View>
-                <View style={{ flex: 1 }}>
-                  <T v="label">{r.label}</T>
-                  <T v="caption" weight="regular" color={t.c.muted}>
-                    {r.hint}
-                  </T>
-                </View>
+                <T v="label" style={{ flex: 1 }}>
+                  {r.label}
+                </T>
               </Pressable>
             );
           })}
@@ -102,8 +99,8 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget; onClose
           onChangeText={setNote}
           maxLength={500}
           multiline
-          placeholder="Not ekleyin (isteğe bağlı)"
-          accessibilityLabel="Bildirim notu"
+          placeholder="Not (isteğe bağlı)"
+          accessibilityLabel="Not"
           style={[styles.note, { borderColor: t.c.border, borderWidth: t.m.hair, borderRadius: t.radius.md, minHeight: t.sp(60), paddingHorizontal: t.sp(11), paddingVertical: t.sp(8) }]}
         />
         {error ? (

@@ -58,7 +58,7 @@ export function GlossaryScreen() {
     const dataRows = Math.max(0, parseCsv(res.file.text).length - (/^\s*\uFEFF?"?sourceterm/i.test(res.file.text) ? 1 : 0));
     const skipped = Math.max(0, dataRows - fresh.length);
     if (fresh.length === 0) {
-      ui.toast(rows.length ? 'Dosyadaki terimler zaten sözlükte ya da dilleri desteklenmiyor.' : 'Dosyada terim bulunamadı. Her satırda önce terim, sonra karşılığı olmalı.');
+      ui.toast(rows.length ? 'Dosyada eklenecek yeni terim yok.' : 'Dosyada terim bulunamadı. Her satıra bir terim ve karşılığını yazın.');
       return;
     }
     const n = app.importGlossary(fresh);
@@ -74,7 +74,7 @@ export function GlossaryScreen() {
     <View style={{ flex: 1 }}>
       <PageHeader title="Sözlük" right={<IconButton icon="plus" label="Terim ekle" variant="ghost" color={t.c.text} iconSize={t.sp(20)} onPress={() => edit()} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(10), gap: t.sp(14), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
-        <SearchField value={query} onChangeText={setQuery} placeholder="Terim veya not ara…" label="Sözlükte ara" />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Sözlükte ara" label="Sözlükte ara" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="tablist">
           {FILTERS.map((f) => (
             <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
@@ -86,7 +86,7 @@ export function GlossaryScreen() {
             <EmptyState
               icon="bookOpen"
               title={app.glossary.length ? 'Eşleşen terim yok' : 'Sözlüğünüz boş'}
-              text={app.glossary.length ? 'Başka bir kelime veya tür deneyin.' : 'Eklediğiniz terimler, çevirilerde sizin belirlediğiniz karşılıkla yazılır. Eklemek için + düğmesine dokunun.'}
+              text={app.glossary.length ? 'Başka bir kelime veya tür deneyin.' : 'Eklediğiniz terimler çevirilerde sizin karşılığınızla yazılır.'}
             />
           ) : (
             items.map((g, i) => (
@@ -102,10 +102,13 @@ export function GlossaryScreen() {
               >
                 <View style={{ flex: 1, gap: 2 }}>
                   <T v="bodyStrong" numberOfLines={2}>
-                    {g.sourceTerm} <T v="bodyStrong" color={t.c.muted}>→</T> {g.targetTerm}
+                    {g.sourceTerm}
+                  </T>
+                  <T v="body" numberOfLines={2}>
+                    {g.targetTerm}
                   </T>
                   <T v="caption" color={t.c.muted} weight="regular" numberOfLines={1}>
-                    {shortCode(g.sourceLang)} → {shortCode(g.targetLang)} · {FILTERS.find((f) => f.key === g.category)?.label ?? ''}
+                    {shortCode(g.sourceLang)}–{shortCode(g.targetLang)} · {FILTERS.find((f) => f.key === g.category)?.label ?? ''}
                     {g.note ? ` · ${g.note}` : ''}
                   </T>
                 </View>
@@ -142,11 +145,11 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
 
   const save = () => {
     if (!sourceTerm.trim() || !targetTerm.trim()) {
-      setError('Kaynak terim ve karşılığı boş olamaz.');
+      setError('Terimi ve karşılığını yazın.');
       return;
     }
     if (sourceLang === targetLang) {
-      setError('Kaynak ve hedef dil farklı olmalı.');
+      setError('Farklı bir hedef dil seçin.');
       return;
     }
     app.upsertGlossary({ id: entry?.id, sourceTerm, targetTerm, sourceLang, targetLang, category, note });
@@ -156,7 +159,7 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
 
   const remove = async () => {
     if (!entry) return;
-    const ok = await ui.confirm({ title: 'Terim silinsin mi?', message: `${entry.sourceTerm} → ${entry.targetTerm}`, confirmText: 'Sil', destructive: true });
+    const ok = await ui.confirm({ title: 'Terim silinsin mi?', message: `“${entry.sourceTerm}” sözlükten silinir.`, confirmText: 'Sil', destructive: true });
     if (ok) {
       app.removeGlossary(entry.id);
       onClose();
@@ -211,8 +214,8 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(6), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
-        {field('Terim', sourceTerm, setSourceTerm, 'Çevrilecek terim')}
-        {field('Karşılığı', targetTerm, setTargetTerm, 'Çeviride kullanılacak karşılık')}
+        {field('Terim', sourceTerm, setSourceTerm, '')}
+        {field('Karşılığı', targetTerm, setTargetTerm, '')}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {langBtn('Kaynak dil', sourceLang, setSourceLang)}
           {langBtn('Hedef dil', targetLang, setTargetLang)}
@@ -222,7 +225,7 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
             <Chip key={f.key} label={f.label} active={category === f.key} onPress={() => setCategory(f.key as GlossaryCategory)} />
           ))}
         </View>
-        {field('Not (isteğe bağlı)', note, setNote, 'Bağlam veya açıklama')}
+        {field('Not (isteğe bağlı)', note, setNote, '')}
         {error ? (
           <T v="small" color={t.c.danger}>
             {error}

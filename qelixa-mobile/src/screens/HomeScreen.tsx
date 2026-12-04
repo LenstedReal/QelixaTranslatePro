@@ -112,7 +112,7 @@ export function HomeScreen() {
 
   const swap = () => {
     if (draft.sourceLang === AUTO) {
-      ui.toast('Otomatik algılama seçiliyken diller değiştirilemez. Önce kaynak dili seçin.');
+      ui.toast('Dilleri değiştirmek için önce kaynak dili seçin.');
       return;
     }
     setError(null);
@@ -153,7 +153,7 @@ export function HomeScreen() {
         if (app.server?.features?.autoDetect) source = AUTO; // Microsoft detects it on the server
         else if (det.language) {
           source = det.language;
-          info = { text: `Algılanan dil: ${languageName(source)}${det.confidence === 'high' ? '' : ' (tahmini)'}` };
+          info = { text: `Algılanan dil: ${languageName(source)}` };
         } else {
           setError({ message: det.reason });
           return;
@@ -161,7 +161,7 @@ export function HomeScreen() {
       }
     }
     if (source === target) {
-      setError({ message: 'Kaynak ve hedef dil aynı. Farklı bir hedef dil seçin.' });
+      setError({ message: 'Kaynak ve hedef dil aynı. Başka bir hedef dil seçin.' });
       return;
     }
 
@@ -200,13 +200,13 @@ export function HomeScreen() {
       }
       const resolved = res.sourceLang && res.sourceLang !== AUTO ? res.sourceLang : (hint ?? source);
       if (source === AUTO) {
-        info = { text: resolved === target ? 'Metin zaten hedef dilde görünüyor.' : `Algılanan dil: ${languageName(resolved)}` };
+        info = { text: resolved === target ? 'Metin zaten hedef dilde.' : `Algılanan dil: ${languageName(resolved)}` };
         setNotice(info);
       }
       const restored = restorePlaceholders(res.text, tokens);
       let recordId: string | null = null;
       if (!restored.integrityOk) {
-        setNotice({ text: `Sözlük terimleri korunamadı (${restored.missing.join(', ')}). Çeviriyi kontrol edin; geçmişe kaydedilmedi.`, warn: true });
+        setNotice({ text: `Bazı sözlük terimleri korunamadı: ${restored.missing.join(', ')}. Çeviriyi kontrol edin.`, warn: true });
       } else if (settings.saveHistory) {
         recordId = app.addHistory({
           source: check.text,
@@ -219,7 +219,7 @@ export function HomeScreen() {
       setDraft({ result: restored.text, resultFor: check.text, resultSource: resolved, recordId });
       if (settings.autoCopy) {
         await Clipboard.setStringAsync(restored.text);
-        ui.toast('Çeviri panoya kopyalandı.');
+        ui.toast('Çeviri kopyalandı.');
       }
     } finally {
       if (abortRef.current === ctrl) abortRef.current = null;
@@ -275,7 +275,7 @@ export function HomeScreen() {
     const current = dict.snap.lang ?? dictationLang();
     dict.abort();
     setLivePreview(null);
-    const code = await ui.pickLanguage({ title: 'Hangi dilde konuşacaksınız?', selected: current });
+    const code = await ui.pickLanguage({ title: 'Konuşma Dili', selected: current });
     if (!code) return;
     setDictLang(code);
     void startDictation(code);
@@ -290,7 +290,7 @@ export function HomeScreen() {
     setSpokenLang(null);
     setError(null);
     setNotice(null);
-    ui.toast(joined.length > MAX_CHARS ? `Metin ${fmtCount(MAX_CHARS)} karaktere kısaltıldı.` : 'Görseldeki yazı eklendi.');
+    ui.toast(joined.length > MAX_CHARS ? `Metin ${fmtCount(MAX_CHARS)} karaktere kısaltıldı.` : 'Metin eklendi.');
     if (settings.autoTranslateInput) void translate({ text: next, spoken: null });
   };
 
@@ -309,7 +309,7 @@ export function HomeScreen() {
   const paste = async () => {
     const text = await Clipboard.getStringAsync().catch(() => '');
     if (!text) {
-      ui.toast('Panoda yapıştırılacak metin yok.');
+      ui.toast('Panoda metin yok.');
       return;
     }
     setDraft({ text: text.slice(0, MAX_CHARS) });
@@ -342,7 +342,7 @@ export function HomeScreen() {
     if (!draft.result) return;
     if (draft.recordId) {
       const fav = app.toggleFavorite(draft.recordId);
-      ui.toast(fav ? 'Kaydedilenlere eklendi.' : 'Kaydedilenlerden çıkarıldı.');
+      ui.toast(fav ? 'Kaydedildi.' : 'Kaydedilenlerden kaldırıldı.');
       return;
     }
     const rec = app.addHistory({
@@ -353,7 +353,7 @@ export function HomeScreen() {
       favorite: true,
     });
     setDraft({ recordId: rec.id });
-    ui.toast('Kaydedilenlere eklendi.');
+    ui.toast('Kaydedildi.');
   };
 
   const report = () => {
@@ -381,7 +381,6 @@ export function HomeScreen() {
   const loadingVoice = speaker.isLoading('home-result');
   const srcRtl = shownText ? (draft.sourceLang === AUTO ? RTL_START.test(shownText) : isRtl(draft.sourceLang)) : false;
   const resRtl = isRtl(draft.targetLang);
-  const showNotice = !settings.aiNoticeSeen;
   const hasResult = !!draft.result;
 
   const keepInputVisible = (h: number, force = false) => {
@@ -399,13 +398,12 @@ export function HomeScreen() {
       if (Math.abs(h - baseH) > 0.5) setBaseH(h);
       return;
     }
-    // Keyboard up (the root KeyboardAvoidingView shortened this area): keep the text box and "Çevir" in view.
+    // Keyboard up (the root keyboard wrapper shortened this area): keep the text box and "Çevir" in view.
     keepInputVisible(h);
   };
 
   let leftAction: ReactNode = null;
   if (error?.retryable && !busy) leftAction = <TextAction text="Tekrar Dene" onPress={() => void translate()} />;
-  else if (!hasResult && showNotice && !error) leftAction = <TextAction text="Anladım" label="Anladım, bilgilendirmeyi kapat" onPress={() => app.updateSettings({ aiNoticeSeen: true })} />;
   else if (hasResult) leftAction = <TextAction text="Bildir" label="Çeviriyi bildir" icon="flag" tone="muted" onPress={report} />;
 
   return (
@@ -439,7 +437,7 @@ export function HomeScreen() {
             onBlur={() => {
               focusRef.current = false;
             }}
-            placeholder={listening ? 'Konuşun…' : 'Çevirmek istediğiniz metni yazın'}
+            placeholder={listening ? 'Konuşun…' : 'Metin girin'}
             multiline
             maxLength={MAX_CHARS}
             accessibilityLabel={`Kaynak metin, ${languageName(draft.sourceLang)}`}
@@ -472,15 +470,15 @@ export function HomeScreen() {
             >
               <PulseDot color={t.c.accent} size={t.sp(7)} />
               <T v="small" style={{ flex: 1 }} numberOfLines={1}>
-                {dict.snap.status === 'starting' ? 'Mikrofon açılıyor…' : 'Dinleniyor'} · {languageName(dict.snap.lang ?? dictationLang())}
+                {dict.snap.status === 'starting' ? 'Hazırlanıyor…' : 'Dinleniyor'} · {languageName(dict.snap.lang ?? dictationLang())}
               </T>
               {draft.sourceLang === AUTO ? <TextAction text="Dili Değiştir" label="Konuşma dilini değiştir" onPress={() => void changeDictationLang()} /> : null}
             </View>
           ) : null}
           <View style={{ height: p(R02.barH), flexDirection: 'row', alignItems: 'center', paddingLeft: p(R02.srcFirstIcon - R02.toolPitch / 2), paddingRight: p(R02.resLastIcon - R02.toolPitch / 2) }}>
-            <PanelIcon icon="image" label="Galeriden görsel çevir" loading={capturing === 'library'} disabled={!!capturing || listening} onPress={() => void fromImage('library')} />
-            <PanelIcon icon="camera" label="Fotoğraf çekip çevir" loading={capturing === 'camera'} disabled={!!capturing || listening} onPress={() => void fromImage('camera')} />
-            <PanelIcon icon={listening ? 'square' : 'mic'} label={listening ? 'Sesle yazmayı durdur' : 'Sesle yaz'} active={listening} onPress={toggleMic} />
+            <PanelIcon icon="image" label="Görselden çevir" loading={capturing === 'library'} disabled={!!capturing || listening} onPress={() => void fromImage('library')} />
+            <PanelIcon icon="camera" label="Kamerayla çevir" loading={capturing === 'camera'} disabled={!!capturing || listening} onPress={() => void fromImage('camera')} />
+            <PanelIcon icon={listening ? 'square' : 'mic'} label={listening ? 'Durdur' : 'Sesle Yazma'} active={listening} onPress={toggleMic} />
             <PanelIcon icon="file" label="Belge çevir" disabled={listening} onPress={() => navigate('document')} />
             <View style={{ flex: 1 }} />
             {listening ? null : draft.text ? (
@@ -488,10 +486,10 @@ export function HomeScreen() {
                 <T v="caption" weight="regular" color={inputCount > MAX_CHARS * 0.9 ? t.c.warning : t.c.faint} numberOfLines={1}>
                   {fmtCount(inputCount)}/{fmtCount(MAX_CHARS)}
                 </T>
-                <PanelIcon icon="x" label="Metni temizle" onPress={clear} />
+                <PanelIcon icon="x" label="Temizle" onPress={clear} />
               </>
             ) : (
-              <PanelIcon icon="paste" label="Panodan yapıştır" onPress={() => void paste()} />
+              <PanelIcon icon="paste" label="Yapıştır" onPress={() => void paste()} />
             )}
           </View>
         </View>
@@ -541,13 +539,9 @@ export function HomeScreen() {
               <T v="input" color={t.c.faint}>
                 Çevriliyor…
               </T>
-            ) : showNotice ? (
-              <T v="small" color={t.c.silver}>
-                Çeviriler yapay zekâ ile yapılır ve hata içerebilir. Tıbbi, hukuki veya resmî metinleri kullanmadan önce bir uzmana doğrulatın.
-              </T>
             ) : (
               <T v="input" color={t.c.faint}>
-                Çeviri burada görünecek
+                Çeviri
               </T>
             )}
           </ScrollView>
@@ -564,14 +558,14 @@ export function HomeScreen() {
               onPress={speak}
             />
             <PanelIcon icon="star" label={favorite ? 'Kaydedilenlerden çıkar' : 'Çeviriyi kaydet'} disabled={!hasResult} onPress={toggleFavorite} active={favorite} />
-            <PanelIcon icon="maximize" label="Tam ekranda göster" disabled={!hasResult} onPress={fullscreen} />
+            <PanelIcon icon="maximize" label="Tam ekran" disabled={!hasResult} onPress={fullscreen} />
           </View>
         </View>
 
         {/* always-visible AI disclaimer (owner + Google Play) */}
         <View style={{ height: L.capGap, justifyContent: 'center', paddingHorizontal: p(R02.panelSide) }}>
           <T v="caption" weight="regular" color={t.c.muted} numberOfLines={1} style={{ textAlign: 'center' }}>
-            Yapay zekâ çevirisidir; önemli metinleri doğrulayın.
+            Yapay zekâ hata yapabilir. Önemli metinleri kontrol edin.
           </T>
         </View>
 

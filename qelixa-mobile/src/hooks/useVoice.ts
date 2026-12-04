@@ -91,9 +91,9 @@ export function useDictation(owner: string) {
           confirmText: 'Ayarları Aç',
         });
         if (go) openAppSettings();
-      } else if (res === 'denied') ui.toast('Mikrofon izni verilmedi. Sesle yazmak için izin gerekiyor.');
+      } else if (res === 'denied') ui.toast('Mikrofon izni verilmedi.');
       else if (res === 'unavailable')
-        ui.toast('Bu telefonda konuşma tanıma bulunamadı. Google uygulamasını yükleyip güncelleyin.');
+        ui.toast('Sesle Yazma bu telefonda kullanılamıyor. Google uygulamasını güncelleyin.');
       else ui.toast('Mikrofon başlatılamadı. Tekrar deneyin.');
       return false;
     },

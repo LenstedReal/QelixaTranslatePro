@@ -185,7 +185,7 @@ export function HistoryScreen() {
   const clearAll = async () => {
     const ok = await ui.confirm({
       title: 'Geçmiş temizlensin mi?',
-      message: 'Bu telefondaki çeviri geçmişi silinir. Kaydedilenler korunur.',
+      message: 'Kaydedilenler silinmez.',
       confirmText: 'Temizle',
       destructive: true,
     });
@@ -198,9 +198,9 @@ export function HistoryScreen() {
   const empty = query.trim() ? (
     <EmptyState icon="search" title="Sonuç bulunamadı" text="Başka bir kelimeyle aramayı deneyin." />
   ) : !app.settings.saveHistory && app.history.length === 0 ? (
-    <EmptyState icon="history" title="Geçmiş kaydı kapalı" text="Çevirilerinizin burada görünmesi için Ayarlar’dan geçmiş kaydını açın." />
+    <EmptyState icon="history" title="Geçmiş kaydı kapalı" text="Ayarlar’dan geçmiş kaydını açabilirsiniz." />
   ) : (
-    <EmptyState icon="history" title="Henüz geçmiş yok" text="Yaptığınız çeviriler burada görünür ve yalnızca bu telefonda saklanır." />
+    <EmptyState icon="history" title="Henüz geçmiş yok" text="Çevirileriniz burada görünür." />
   );
 
   return (
@@ -225,7 +225,7 @@ export function HistoryScreen() {
           </>
         }
       />
-      {searching ? <SearchField value={query} onChangeText={setQuery} placeholder="Geçmişte ara…" label="Geçmişte ara" autoFocus style={{ marginHorizontal: t.px(37), marginBottom: t.sp(6) }} /> : null}
+      {searching ? <SearchField value={query} onChangeText={setQuery} placeholder="Geçmişte ara" label="Geçmişte ara" autoFocus style={{ marginHorizontal: t.px(37), marginBottom: t.sp(6) }} /> : null}
       {items.length > 0 ? (
         <T v="caption" weight="regular" color={t.c.faint} style={{ paddingHorizontal: t.px(37), paddingBottom: t.sp(2) }}>
           Kaydetmek veya silmek için kayda basılı tutun.
@@ -248,7 +248,7 @@ export function SavedScreen() {
   const empty = query.trim() ? (
     <EmptyState icon="search" title="Sonuç bulunamadı" text="Başka bir kelimeyle aramayı deneyin." />
   ) : (
-    <EmptyState icon="star" title="Henüz kaydedilen yok" text="Bir çeviriyi buraya eklemek için çeviri sonucundaki yıldıza dokunun." />
+    <EmptyState icon="star" title="Henüz kaydedilen yok" text="Kaydetmek için çevirideki yıldıza dokunun." />
   );
 
   return (

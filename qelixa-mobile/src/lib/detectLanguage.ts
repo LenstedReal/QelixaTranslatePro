@@ -45,7 +45,7 @@ export function detectLanguage(raw: string): Detection {
   const text = raw.trim();
   if (!text) return { language: null, confidence: 'low', reason: 'Çevirmek için bir metin yazın.' };
   const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, '');
-  if (!letters) return { language: null, confidence: 'low', reason: 'Metin yalnızca sayı veya işaretten oluşuyor. Çevrilecek bir kelime yazın.' };
+  if (!letters) return { language: null, confidence: 'low', reason: 'Çevrilecek bir kelime yazın.' };
 
   for (const s of SCRIPTS) {
     const m = letters.match(s.regex);

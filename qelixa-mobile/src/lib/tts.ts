@@ -290,6 +290,6 @@ export const FALLBACK_MESSAGES: Record<string, string> = {
   NETWORK_ERROR: 'İnternet bağlantısı yok; telefonun sesiyle okunuyor.',
   TIMEOUT: 'Doğal ses gecikti; telefonun sesiyle okunuyor.',
   PLAYBACK: 'Ses oynatılamadı; telefonun sesiyle okunuyor.',
-  NO_DEVICE_VOICE: 'Telefonunuzda bu dil için ses paketi yok. Telefon ayarları › Metin okuma bölümünden indirebilirsiniz.',
+  NO_DEVICE_VOICE: 'Telefonunuzda bu dil için ses yok. Telefon ayarlarındaki Metin okuma bölümünden ekleyebilirsiniz.',
   DEFAULT: 'Doğal sese ulaşılamadı; telefonun sesiyle okunuyor.',
 };

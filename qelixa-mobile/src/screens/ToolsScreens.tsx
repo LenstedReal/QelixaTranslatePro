@@ -66,8 +66,8 @@ export function ToolsScreen() {
           title="Görsel Çeviri"
           onClose={close}
           options={[
-            { key: 'camera', icon: 'camera', label: 'Fotoğraf Çek', hint: 'Kamerayla yazının fotoğrafını çekin.', onPress: () => handOff('camera') },
-            { key: 'library', icon: 'image', label: 'Galeriden Seç', hint: 'Telefonunuzdaki bir görseli seçin.', onPress: () => handOff('library') },
+            { key: 'camera', icon: 'camera', label: 'Fotoğraf Çek', onPress: () => handOff('camera') },
+            { key: 'library', icon: 'image', label: 'Galeriden Seç', onPress: () => handOff('library') },
           ]}
         />,
       );
@@ -77,8 +77,8 @@ export function ToolsScreen() {
           title="Sesli Çeviri"
           onClose={close}
           options={[
-            { key: 'conversation', icon: 'messages', label: 'Karşılıklı Konuşma', hint: 'İki kişi kendi dilinde konuşur; çeviri sesli okunur.', onPress: () => navigate('conversation') },
-            { key: 'dictate', icon: 'mic', label: 'Sesle Yazma', hint: 'Konuşun; söyledikleriniz yazıya dönüşür ve çevrilir.', onPress: () => handOff('dictate') },
+            { key: 'conversation', icon: 'messages', label: 'Karşılıklı Konuşma', hint: 'İki dil arasında sesli sohbet.', onPress: () => navigate('conversation') },
+            { key: 'dictate', icon: 'mic', label: 'Sesle Yazma', onPress: () => handOff('dictate') },
           ]}
         />,
       );
@@ -291,13 +291,13 @@ export function BatchScreen() {
             value={input}
             onChangeText={setInput}
             multiline
-            placeholder={'Her satıra bir metin yazın.\nHer satır ayrı çevrilir.'}
+            placeholder="Her satıra bir metin yazın"
             accessibilityLabel="Çevrilecek satırlar"
             style={{ minHeight: t.sp(110), padding: t.sp(12) }}
           />
         </Panel>
         <T v="caption" color={tooMany ? t.c.danger : t.c.muted}>
-          {tooMany ? `${lines.length} satır var. En fazla 50 satır çevrilebilir; fazla satırları silin.` : `${lines.length} satır · en fazla 50 satır`}
+          {tooMany ? `En fazla 50 satır çevrilebilir. ${lines.length - 50} satırı silin.` : `${lines.length} / 50 satır`}
         </T>
         {running ? (
           <>
@@ -324,7 +324,7 @@ export function BatchScreen() {
                   </T>
                 ) : (
                   <T v="small" color={t.c.faint}>
-                    {running ? 'Sırada…' : 'Çevrilmedi.'}
+                    {running ? 'Sırada…' : 'Çevrilemedi.'}
                   </T>
                 )}
               </View>
@@ -388,7 +388,7 @@ export function DocumentScreen() {
     if (todo.length > MAX_DOC_REQUESTS) {
       const ok = await ui.confirm({
         title: 'Uzun Belge',
-        message: `Bu belgede ${todo.length} satır var. Uzun belgeler günlük çeviri sınırını hızla doldurabilir. İlk ${MAX_DOC_REQUESTS} satır çevrilsin mi?`,
+        message: `Bu belgede ${todo.length} satır var. İlk ${MAX_DOC_REQUESTS} satır çevrilsin mi?`,
         confirmText: 'Çevir',
       });
       if (!ok) return;
@@ -441,10 +441,10 @@ export function DocumentScreen() {
           <Icon name="file" size={t.sp(20)} color={t.c.silver} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T v="body" weight="medium" numberOfLines={1}>
-              {name || 'Belge seçilmedi'}
+              {name || 'Belge seçin'}
             </T>
             <T v="caption" color={t.c.muted} numberOfLines={2}>
-              {name ? `${lines.length} satır · ${translatable.length} satır çevrilecek` : '.txt, .md, .srt ve .vtt dosyaları, en fazla 1 MB.'}
+              {name ? `${translatable.length} satır` : '.txt, .md, .srt ve .vtt dosyaları, en fazla 1 MB.'}
             </T>
           </View>
           <SecondaryButton text={name ? 'Değiştir' : 'Belge Seç'} icon="upload" onPress={pick} disabled={running} />

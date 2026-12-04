@@ -22,7 +22,6 @@ const MAIN: ReadonlyArray<Item> = [
 ];
 
 const SECONDARY: ReadonlyArray<Item> = [
-  { route: 'settings', label: 'Ayarlar', icon: 'settings' },
   { route: 'about', label: 'Hakkında', icon: 'info' },
   { route: 'privacy', label: 'Gizlilik', icon: 'shieldCheck' },
 ];

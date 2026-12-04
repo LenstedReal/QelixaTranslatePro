@@ -22,27 +22,27 @@ export function sttErrorMessage(code: string): string | null {
     case 'aborted':
       return null;
     case 'not-allowed':
-      return 'Mikrofon izni verilmedi. Sesle yazmak için izin vermeniz gerekiyor.';
+      return 'Mikrofon izni verilmedi. Sesle Yazma için izin verin.';
     case 'service-not-allowed':
-      return 'Konuşma tanıma kapalı. Telefonunuzun ses ve Google ayarlarını kontrol edin.';
+      return 'Sesle Yazma kullanılamıyor. Telefonunuzun ses ayarlarını kontrol edin.';
     case 'language-not-supported':
-      return 'Telefonunuz bu dilde konuşma tanımayı desteklemiyor.';
+      return 'Bu dilde Sesle Yazma desteklenmiyor.';
     case 'network':
-      return 'Konuşma tanıma için internet bağlantısı gerekiyor.';
+      return 'Sesle Yazma için internet bağlantısı gerekiyor.';
     case 'no-speech':
     case 'speech-timeout':
     case 'nomatch':
-      return 'Ses algılanamadı. Mikrofona yakın ve net konuşarak tekrar deneyin.';
+      return 'Ses algılanamadı. Tekrar deneyin.';
     case 'audio-capture':
-      return 'Mikrofona erişilemedi. Başka bir uygulama mikrofonu kullanıyor olabilir.';
+      return 'Mikrofon kullanılamıyor. Diğer uygulamaları kapatıp tekrar deneyin.';
     case 'busy':
-      return 'Konuşma tanıma meşgul. Birkaç saniye sonra tekrar deneyin.';
+      return 'Birkaç saniye sonra tekrar deneyin.';
     case 'interrupted':
-      return 'Dinleme bir arama veya başka bir ses nedeniyle kesildi.';
+      return 'Dinleme kesildi. Tekrar deneyin.';
     case 'too-many-requests':
-      return 'Çok sık deneme yapıldı. Biraz bekleyip tekrar deneyin.';
+      return 'Biraz bekleyip tekrar deneyin.';
     default:
-      return 'Konuşma tanınamadı. Tekrar deneyin.';
+      return 'Ses anlaşılamadı. Tekrar deneyin.';
   }
 }
 

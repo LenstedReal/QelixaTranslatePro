@@ -53,7 +53,7 @@ export function UrlScreen() {
   const pasteUrl = async () => {
     const clip = (await Clipboard.getStringAsync().catch(() => '')).trim();
     if (!looksLikeUrl(clip)) {
-      ui.toast('Panoda bir web adresi yok. Adresi kopyalayıp tekrar deneyin.');
+      ui.toast('Panoda web adresi yok. Önce adresi kopyalayın.');
       return;
     }
     setUrl(clip);
@@ -79,7 +79,7 @@ export function UrlScreen() {
     if (ctrl.signal.aborted) return;
     setLoading(false);
     if (!res.ok) {
-      setProblem(res.code === 'NOT_FOUND' ? 'Web sayfası çevirisi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.' : res.message);
+      setProblem(res.code === 'NOT_FOUND' ? 'Web sayfası çevirisi şu anda kullanılamıyor. Daha sonra tekrar deneyin.' : res.message);
       return;
     }
     setPage(res.page);
@@ -140,7 +140,7 @@ export function UrlScreen() {
               setUrl(v);
               if (problem) setProblem(null);
             }}
-            placeholder="Web adresini yazın veya yapıştırın"
+            placeholder="Web adresi girin"
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -159,7 +159,7 @@ export function UrlScreen() {
             </Pressable>
           )}
         </View>
-        <SecondaryButton text={loading ? 'Sayfa alınıyor…' : 'Sayfayı Getir'} icon="download" onPress={() => void load()} disabled={loading || !url.trim()} />
+        <SecondaryButton text={loading ? 'Açılıyor…' : 'Sayfayı Aç'} icon="download" onPress={() => void load()} disabled={loading || !url.trim()} />
         <T v="caption" color={t.c.muted} weight="regular">
           Sayfadaki yazılar alınır; menü, reklam ve kodlar ayıklanır. Giriş gerektiren sayfalar açılamaz.
         </T>
@@ -183,7 +183,7 @@ export function UrlScreen() {
                 {page.title || host}
               </T>
               <T v="caption" color={t.c.muted} weight="regular">
-                {host} · {page.text.length.toLocaleString('tr-TR')} karakter{page.truncated ? ' · Uzun sayfa; ilk bölüm alındı.' : ''}
+                {host}{page.truncated ? ' · Yalnızca ilk bölüm' : ''}
               </T>
             </View>
             <LangPair source={source} target={target} onSource={setSource} onTarget={setTarget} />

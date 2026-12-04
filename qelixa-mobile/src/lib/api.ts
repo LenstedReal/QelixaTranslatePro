@@ -56,26 +56,26 @@ export type TranslateErr = ApiErr;
 export type TranslateResult = TranslateOk | ApiErr;
 
 export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
-  CONFIG_MISSING: 'Çeviri hizmeti şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
+  CONFIG_MISSING: 'Çeviri şu anda yapılamıyor. Daha sonra tekrar deneyin.',
   EMPTY_TEXT: 'Çevirmek için bir metin yazın.',
   TEXT_TOO_LONG: 'Metin çok uzun. Uzun metinler için Belge Çevirisi aracını kullanın.',
   UNSUPPORTED_LANGUAGE: 'Bu dil çifti desteklenmiyor.',
-  UNAUTHORIZED: 'Çeviri hizmeti bu sürümü kabul etmedi. Lütfen uygulamayı güncelleyin.',
-  NOT_FOUND: 'Çeviri hizmetine ulaşılamadı. Lütfen uygulamayı güncelleyip tekrar deneyin.',
-  RATE_LIMITED: 'Çok sık deneme yapıldı. Birkaç saniye bekleyip tekrar deneyin.',
-  QUOTA_EXCEEDED: 'Bugünlük çeviri sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin.',
-  UPSTREAM_ERROR: 'Çeviri hizmeti şu anda yanıt vermiyor. Biraz sonra tekrar deneyin.',
-  TIMEOUT: 'Çeviri beklenenden uzun sürdü. Lütfen tekrar deneyin.',
+  UNAUTHORIZED: 'Çeviri yapılamadı. Uygulamayı güncelleyin.',
+  NOT_FOUND: 'Çeviri yapılamadı. Uygulamayı güncelleyip tekrar deneyin.',
+  RATE_LIMITED: 'Birkaç saniye bekleyip tekrar deneyin.',
+  QUOTA_EXCEEDED: 'Günlük çeviri sınırına ulaşıldı. Daha sonra tekrar deneyin.',
+  UPSTREAM_ERROR: 'Çeviri şu anda yapılamıyor. Biraz sonra tekrar deneyin.',
+  TIMEOUT: 'Çeviri gecikti. Tekrar deneyin.',
   NETWORK_ERROR: 'Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.',
-  MALFORMED_RESPONSE: 'Çeviri alınamadı. Lütfen tekrar deneyin.',
-  CANCELLED: 'İşlem iptal edildi.',
+  MALFORMED_RESPONSE: 'Çeviri alınamadı. Tekrar deneyin.',
+  CANCELLED: 'İptal edildi.',
   NOT_CONFIGURED: 'Bu özellik şu anda kullanılamıyor.',
   UPSTREAM_AUTH: 'Bu özellik şu anda kullanılamıyor.',
-  INVALID_URL: 'Geçerli bir web adresi girin (ör. https://ornek.com/haber).',
-  URL_BLOCKED: 'Bu adres güvenlik nedeniyle açılamaz.',
-  FETCH_FAILED: 'Sayfa indirilemedi. Adresi kontrol edin.',
-  UNSUPPORTED_CONTENT: 'Bu adres bir web sayfası değil (PDF, görsel vb.). Bir web sayfası adresi deneyin.',
-  NO_TEXT_FOUND: 'Sayfada çevrilecek metin bulunamadı.',
+  INVALID_URL: 'Geçerli bir web adresi girin.',
+  URL_BLOCKED: 'Bu adres açılamıyor. Başka bir adres deneyin.',
+  FETCH_FAILED: 'Sayfa açılamadı. Adresi kontrol edin.',
+  UNSUPPORTED_CONTENT: 'Bu adres bir web sayfası değil. Başka bir adres deneyin.',
+  NO_TEXT_FOUND: 'Sayfada çevrilecek metin yok. Başka bir sayfa deneyin.',
 };
 
 const RETRYABLE: ReadonlySet<ApiErrorCode> = new Set(['RATE_LIMITED', 'UPSTREAM_ERROR', 'TIMEOUT', 'NETWORK_ERROR']);
@@ -422,10 +422,10 @@ export async function checkHealth(
   if (!res.ok) {
     if (res.code === 'NOT_FOUND') return { ok: false, message: ERROR_MESSAGES.NOT_FOUND, latencyMs };
     if (res.code === 'NETWORK_ERROR' || res.code === 'TIMEOUT') return { ok: false, message: ERROR_MESSAGES.NETWORK_ERROR };
-    return { ok: false, message: `Sunucu yanıt verdi ama hazır değil (HTTP ${res.status ?? '?'}).`, latencyMs };
+    return { ok: false, message: 'Çeviri hizmeti hazır değil.', latencyMs };
   }
   const b = (res.json ?? {}) as Record<string, unknown>;
-  if (b.ok !== true) return { ok: false, message: 'Sunucu yanıt verdi ama hazır değil.', latencyMs };
+  if (b.ok !== true) return { ok: false, message: 'Çeviri hizmeti hazır değil.', latencyMs };
   const f = (b.features ?? {}) as Record<string, unknown>;
   const e = (b.engines ?? {}) as Record<string, unknown>;
   const features: ServerFeatures = {
@@ -438,7 +438,7 @@ export async function checkHealth(
   };
   return {
     ok: true,
-    message: 'Sunucu çalışıyor.',
+    message: 'Çeviri hizmeti hazır.',
     latencyMs,
     model: typeof b.model === 'string' ? b.model : undefined,
     version: typeof b.version === 'string' ? b.version : undefined,

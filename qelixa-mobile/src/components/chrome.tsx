@@ -43,7 +43,7 @@ export function PageHeader({ title, right, onBack }: { title: string; right?: Re
   );
 }
 
-/** Menu + crown/bookmark/settings row of the home reference (three 58-px squares, 21 px apart). */
+/** Menu + history/bookmark row (settings live only in the bottom bar) of the home reference (three 58-px squares, 21 px apart). */
 export function HomeHeader() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -72,9 +72,8 @@ export function HomeHeader() {
         <Icon name="menu" size={t.px(56)} color={ink} strokeWidth={1.33} />
       </Pressable>
       <View style={{ flexDirection: 'row', gap: t.px(21) }}>
-        <IconButton icon="crown" iconSize={t.px(33.5)} label="Qelixa Pro hakkında" onPress={() => navigate('about')} size={box} color={ink} />
+        <IconButton icon="history" iconSize={t.px(33.5)} label="Geçmiş" onPress={() => navigate('history')} size={box} color={ink} />
         <IconButton icon="bookmark" iconSize={t.px(33.5)} label="Kaydedilenler" onPress={() => navigate('saved')} size={box} color={ink} />
-        <IconButton icon="settings" iconSize={t.px(33.5)} label="Ayarlar" onPress={() => navigate('settings')} size={box} color={ink} />
       </View>
     </View>
   );
