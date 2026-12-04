@@ -1,13 +1,12 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Keyboard, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import { useKeyboardVisible } from '../components/chrome';
-import { HomeHero } from '../components/home/HomeHero';
-import { FullscreenResult, LanguageBar, PanelIcon, R02, ShortcutTiles, TextAction, useHomeLayout, usePanelStyle } from '../components/home/HomeParts';
+import { Keyboard, ScrollView, Share, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { HomeHeader, useKeyboardVisible, useNavSpace } from '../components/chrome';
+import { FullscreenResult, LanguageBar, PanelIcon, TextAction, useCardStyle } from '../components/home/HomeParts';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { ReportSheet } from '../components/ReportSheet';
-import { GlowButton, Input, PulseDot, T } from '../components/ui';
+import { Input, PrimaryButton, PulseDot, T } from '../components/ui';
 import { useCapture, useDictation, useSpeaker } from '../hooks/useVoice';
 import { translateText, type ApiErrorCode } from '../lib/api';
 import { detectLanguage } from '../lib/detectLanguage';
@@ -31,7 +30,7 @@ export function HomeScreen() {
   const app = useApp();
   const ui = useUI();
   const { navigate } = useRouter();
-  const { width, height: winH } = useWindowDimensions();
+  const { height: winH } = useWindowDimensions();
   const keyboard = useKeyboardVisible();
   const { draft, setDraft, settings } = app;
   const [busy, setBusy] = useState(false);
@@ -43,6 +42,7 @@ export function HomeScreen() {
   const kbRef = useRef(false);
   kbRef.current = keyboard;
   const lastH = useRef(winH);
+  const layoutRef = useRef({ srcTop: 0, buttonBottom: 0 });
   const keepRef = useRef<(kbH: number) => void>(() => undefined);
   // Keyboard opened (the only field here is the source text): keep the text box and "Çevir" above it.
   useEffect(() => {
@@ -371,9 +371,8 @@ export function HomeScreen() {
     ui.present(<FullscreenHost text={draft.result} lang={draft.targetLang} onClose={() => ui.present(null)} />);
   };
 
-  const L = useHomeLayout(baseH);
-  const panel = usePanelStyle();
-  const p = t.px;
+  const card = useCardStyle();
+  const nav = useNavSpace();
   const listening = dict.listening;
   const shownText = listening && livePreview !== null ? livePreview : draft.text;
   const inputCount = shownText.length;
@@ -382,10 +381,12 @@ export function HomeScreen() {
   const srcRtl = shownText ? (draft.sourceLang === AUTO ? RTL_START.test(shownText) : isRtl(draft.sourceLang)) : false;
   const resRtl = isRtl(draft.targetLang);
   const hasResult = !!draft.result;
+  const big = { fontSize: t.fs(22), lineHeight: t.fs(30) };
+  const cardMin = Math.max(t.sp(170), Math.min(t.sp(240), (baseH - t.sp(260)) / 2.4));
 
   const keepInputVisible = (h: number, force = false) => {
-    const need = L.pillBottom + t.sp(8);
-    if ((force || focusRef.current) && need > h) scrollRef.current?.scrollTo({ y: Math.max(0, Math.min(need - h, L.srcTop - t.sp(6))), animated: true });
+    const need = layoutRef.current.buttonBottom + t.sp(8);
+    if ((force || focusRef.current) && need > h) scrollRef.current?.scrollTo({ y: Math.max(0, Math.min(need - h, layoutRef.current.srcTop - t.sp(6))), animated: true });
   };
   keepRef.current = (kbH: number) => {
     keepInputVisible(lastH.current < baseH - 1 ? lastH.current : baseH - kbH, true);
@@ -402,176 +403,185 @@ export function HomeScreen() {
     keepInputVisible(h);
   };
 
+  const share = async () => {
+    if (!draft.result) return;
+    await Share.share({ message: draft.result }).catch(() => undefined);
+  };
+
   let leftAction: ReactNode = null;
   if (error?.retryable && !busy) leftAction = <TextAction text="Tekrar Dene" onPress={() => void translate()} />;
   else if (hasResult) leftAction = <TextAction text="Bildir" label="Çeviriyi bildir" icon="flag" tone="muted" onPress={report} />;
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: L.bottomPad }}
-      onLayout={onLayout}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      <HomeHero height={L.headerH} origin={L.origin} width={width} />
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
+      <HomeHeader />
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: t.sp(4), paddingBottom: nav.total + t.sp(8), gap: t.sp(12) }}
+        onLayout={onLayout}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ width: '100%', maxWidth: 640, alignSelf: 'center', gap: t.sp(12) }}>
+          <LanguageBar source={draft.sourceLang} target={draft.targetLang} onPick={(w) => void pick(w)} onSwap={swap} />
 
-      <View style={{ width: Math.min(width, p(941)), alignSelf: 'center' }}>
-        <LanguageBar source={draft.sourceLang} target={draft.targetLang} onPick={(w) => void pick(w)} onSwap={swap} />
-
-        {/* source panel */}
-        <View style={[panel, { marginTop: p(R02.gapRowSrc), height: L.src }]}>
-          <Input
-            v="input"
-            value={shownText}
-            editable={!listening}
-            onChangeText={(text) => {
-              setDraft({ text });
-              setSpokenLang(null);
-              if (error) setError(null);
+          {/* source card */}
+          <View
+            style={[card, { minHeight: cardMin }]}
+            onLayout={(e) => {
+              layoutRef.current.srcTop = e.nativeEvent.layout.y;
             }}
-            onFocus={() => {
-              focusRef.current = true;
-            }}
-            onBlur={() => {
-              focusRef.current = false;
-            }}
-            placeholder={listening ? 'Konuşun…' : 'Metin girin'}
-            multiline
-            maxLength={MAX_CHARS}
-            accessibilityLabel={`Kaynak metin, ${languageName(draft.sourceLang)}`}
-            style={{
-              flex: 1,
-              paddingHorizontal: p(R02.padX),
-              paddingTop: p(R02.padTop),
-              paddingBottom: t.sp(4),
-              color: listening ? t.c.silver : t.c.text,
-              textAlign: srcRtl ? 'right' : 'left',
-              writingDirection: srcRtl ? 'rtl' : 'ltr',
-            }}
-          />
-          {listening ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: t.sp(8),
-                marginHorizontal: p(30),
-                marginTop: t.sp(4),
-                paddingHorizontal: t.sp(10),
-                minHeight: t.sp(28),
-                borderRadius: t.radius.md,
-                borderWidth: t.m.hair,
-                borderColor: 'rgba(215,38,56,0.45)',
-                backgroundColor: 'rgba(215,38,56,0.08)',
-              }}
-            >
-              <PulseDot color={t.c.accent} size={t.sp(7)} />
-              <T v="small" style={{ flex: 1 }} numberOfLines={1}>
-                {dict.snap.status === 'starting' ? 'Hazırlanıyor…' : 'Dinleniyor'} · {languageName(dict.snap.lang ?? dictationLang())}
-              </T>
-              {draft.sourceLang === AUTO ? <TextAction text="Dili Değiştir" label="Konuşma dilini değiştir" onPress={() => void changeDictationLang()} /> : null}
-            </View>
-          ) : null}
-          <View style={{ height: p(R02.barH), flexDirection: 'row', alignItems: 'center', paddingLeft: p(R02.srcFirstIcon - R02.toolPitch / 2), paddingRight: p(R02.resLastIcon - R02.toolPitch / 2) }}>
-            <PanelIcon icon="image" label="Görselden çevir" loading={capturing === 'library'} disabled={!!capturing || listening} onPress={() => void fromImage('library')} />
-            <PanelIcon icon="camera" label="Kamerayla çevir" loading={capturing === 'camera'} disabled={!!capturing || listening} onPress={() => void fromImage('camera')} />
-            <PanelIcon icon={listening ? 'square' : 'mic'} label={listening ? 'Durdur' : 'Sesle Yazma'} active={listening} onPress={toggleMic} />
-            <PanelIcon icon="file" label="Belge çevir" disabled={listening} onPress={() => navigate('document')} />
-            <View style={{ flex: 1 }} />
-            {listening ? null : draft.text ? (
-              <>
-                <T v="caption" weight="regular" color={inputCount > MAX_CHARS * 0.9 ? t.c.warning : t.c.faint} numberOfLines={1}>
-                  {fmtCount(inputCount)}/{fmtCount(MAX_CHARS)}
-                </T>
-                <PanelIcon icon="x" label="Temizle" onPress={clear} />
-              </>
-            ) : (
-              <PanelIcon icon="paste" label="Yapıştır" onPress={() => void paste()} />
-            )}
-          </View>
-        </View>
-
-        {/* translate */}
-        <View style={{ marginTop: p(R02.gapSrcPill), height: p(R02.glowH), alignItems: 'center', justifyContent: 'center' }}>
-          <GlowButton label={busy ? 'Çevriliyor' : 'Çevir'} icon="refresh" loading={busy} disabled={listening} onPress={() => void translate()} width={p(R02.glowW)} height={p(R02.glowH)} />
-          {busy ? (
-            <View style={{ position: 'absolute', left: (Math.min(width, p(941)) + p(R02.glowW)) / 2 + t.sp(10), top: 0, bottom: 0, justifyContent: 'center' }}>
-              <TextAction text="İptal" label="Çeviriyi iptal et" tone="muted" onPress={cancel} />
-            </View>
-          ) : null}
-        </View>
-
-        {/* result panel */}
-        <View style={[panel, { marginTop: p(R02.gapPillRes), height: L.res }]}>
-          <ScrollView
-            nestedScrollEnabled
-            style={{ flex: 1 }}
-            contentContainerStyle={{ paddingHorizontal: p(R02.padX), paddingTop: p(R02.padTop), paddingBottom: t.sp(6), gap: t.sp(5) }}
-            showsVerticalScrollIndicator={false}
           >
-            {error ? (
-              <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: t.sp(8) }}>
-                <Icon name="alert" size={t.sp(16)} color={t.c.danger} />
-                <T v="small" style={{ flex: 1 }}>
-                  {error.message}
-                </T>
-              </View>
-            ) : hasResult ? (
-              <>
-                {notice ? (
-                  <T v="caption" weight="regular" color={notice.warn ? t.c.warning : t.c.muted}>
-                    {notice.text}
-                  </T>
-                ) : null}
-                <T
-                  v="input"
-                  selectable
-                  accessibilityLabel={`Çeviri, ${languageName(draft.targetLang)}`}
-                  style={{ opacity: stale ? 0.55 : 1, textAlign: resRtl ? 'right' : 'left', writingDirection: resRtl ? 'rtl' : 'ltr' }}
-                >
-                  {draft.result}
-                </T>
-              </>
-            ) : busy ? (
-              <T v="input" color={t.c.faint}>
-                Çevriliyor…
-              </T>
-            ) : (
-              <T v="input" color={t.c.faint}>
-                Çeviri
-              </T>
-            )}
-          </ScrollView>
-          <View style={{ height: p(R02.barH), flexDirection: 'row', alignItems: 'center', paddingLeft: p(R02.padX), paddingRight: p(R02.resLastIcon - R02.toolPitch / 2) }}>
-            {leftAction}
-            <View style={{ flex: 1 }} />
-            {hasResult ? <PanelIcon icon="copy" label="Çeviriyi kopyala" onPress={() => void copyResult()} /> : null}
-            <PanelIcon
-              icon={speakingResult && !loadingVoice ? 'square' : 'volume'}
-              label={speakingResult ? 'Durdur' : 'Çeviriyi dinle'}
-              loading={loadingVoice}
-              active={speakingResult && !loadingVoice}
-              disabled={!hasResult}
-              onPress={speak}
+            <Input
+              v="input"
+              value={shownText}
+              editable={!listening}
+              onChangeText={(text) => {
+                setDraft({ text });
+                setSpokenLang(null);
+                if (error) setError(null);
+              }}
+              onFocus={() => {
+                focusRef.current = true;
+              }}
+              onBlur={() => {
+                focusRef.current = false;
+              }}
+              placeholder={listening ? 'Konuşun…' : 'Metin girin'}
+              multiline
+              maxLength={MAX_CHARS}
+              accessibilityLabel={`Kaynak metin, ${languageName(draft.sourceLang)}`}
+              style={{
+                flex: 1,
+                minHeight: cardMin - t.sp(60),
+                paddingHorizontal: t.sp(16),
+                paddingTop: t.sp(16),
+                paddingBottom: t.sp(4),
+                ...big,
+                color: listening ? t.c.silver : t.c.text,
+                textAlign: srcRtl ? 'right' : 'left',
+                writingDirection: srcRtl ? 'rtl' : 'ltr',
+              }}
             />
-            <PanelIcon icon="star" label={favorite ? 'Kaydedilenlerden çıkar' : 'Çeviriyi kaydet'} disabled={!hasResult} onPress={toggleFavorite} active={favorite} />
-            <PanelIcon icon="maximize" label="Tam ekran" disabled={!hasResult} onPress={fullscreen} />
+            {listening ? (
+              <View
+                accessibilityLiveRegion="polite"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.sp(8),
+                  marginHorizontal: t.sp(12),
+                  marginTop: t.sp(4),
+                  paddingHorizontal: t.sp(10),
+                  minHeight: t.sp(32),
+                  borderRadius: t.sp(10),
+                  backgroundColor: t.c.accentSoft,
+                }}
+              >
+                <PulseDot color={t.c.accent} size={t.sp(7)} />
+                <T v="small" style={{ flex: 1, fontSize: t.fs(13), lineHeight: t.fs(17) }} numberOfLines={1}>
+                  {dict.snap.status === 'starting' ? 'Hazırlanıyor…' : 'Dinleniyor'} · {languageName(dict.snap.lang ?? dictationLang())}
+                </T>
+                {draft.sourceLang === AUTO ? <TextAction text="Dili Değiştir" label="Konuşma dilini değiştir" onPress={() => void changeDictationLang()} /> : null}
+              </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.sp(6), paddingVertical: t.sp(4) }}>
+              <PanelIcon icon="image" label="Görselden çevir" loading={capturing === 'library'} disabled={!!capturing || listening} onPress={() => void fromImage('library')} />
+              <PanelIcon icon="camera" label="Kamerayla çevir" loading={capturing === 'camera'} disabled={!!capturing || listening} onPress={() => void fromImage('camera')} />
+              <PanelIcon icon={listening ? 'square' : 'mic'} label={listening ? 'Durdur' : 'Sesle Yazma'} active={listening} onPress={toggleMic} />
+              <PanelIcon icon="file" label="Belge çevir" disabled={listening} onPress={() => navigate('document')} />
+              <View style={{ flex: 1 }} />
+              {listening ? null : draft.text ? (
+                <>
+                  <T v="caption" weight="regular" color={inputCount > MAX_CHARS * 0.9 ? t.c.warning : t.c.faint} numberOfLines={1} style={{ fontSize: t.fs(12), lineHeight: t.fs(15) }}>
+                    {fmtCount(inputCount)}/{fmtCount(MAX_CHARS)}
+                  </T>
+                  <PanelIcon icon="x" label="Temizle" onPress={clear} />
+                </>
+              ) : (
+                <PanelIcon icon="paste" label="Yapıştır" onPress={() => void paste()} />
+              )}
+            </View>
           </View>
-        </View>
 
-        {/* always-visible AI disclaimer (owner + Google Play) */}
-        <View style={{ height: L.capGap, justifyContent: 'center', paddingHorizontal: p(R02.panelSide) }}>
-          <T v="caption" weight="regular" color={t.c.muted} numberOfLines={1} style={{ textAlign: 'center' }}>
+          {/* translate */}
+          <View
+            style={{ marginHorizontal: t.sp(16), flexDirection: 'row', alignItems: 'center', gap: t.sp(12) }}
+            onLayout={(e) => {
+              layoutRef.current.buttonBottom = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+            }}
+          >
+            <PrimaryButton
+              text={busy ? 'Çevriliyor' : 'Çevir'}
+              loading={busy}
+              disabled={listening}
+              onPress={() => void translate()}
+              style={{ flex: 1, minHeight: Math.max(48, t.sp(50)), borderRadius: t.sp(25), borderWidth: 0 }}
+            />
+            {busy ? <TextAction text="İptal" label="Çeviriyi iptal et" tone="muted" onPress={cancel} /> : null}
+          </View>
+
+          {/* result card */}
+          <View style={[card, { minHeight: cardMin }]}>
+            <View style={{ flex: 1, paddingHorizontal: t.sp(16), paddingTop: t.sp(16), paddingBottom: t.sp(6), gap: t.sp(6) }}>
+              <T v="caption" weight="medium" color={t.c.muted} numberOfLines={1} style={{ fontSize: t.fs(13), lineHeight: t.fs(17) }}>
+                {languageName(draft.targetLang)}
+              </T>
+              {error ? (
+                <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: t.sp(8) }}>
+                  <Icon name="alert" size={t.sp(18)} color={t.c.danger} />
+                  <T v="body" style={{ flex: 1, fontSize: t.fs(15), lineHeight: t.fs(21) }}>
+                    {error.message}
+                  </T>
+                </View>
+              ) : hasResult ? (
+                <>
+                  <T
+                    v="input"
+                    selectable
+                    accessibilityLabel={`Çeviri, ${languageName(draft.targetLang)}`}
+                    style={{ ...big, opacity: stale ? 0.55 : 1, textAlign: resRtl ? 'right' : 'left', writingDirection: resRtl ? 'rtl' : 'ltr' }}
+                  >
+                    {draft.result}
+                  </T>
+                  {notice ? (
+                    <T v="caption" weight="regular" color={notice.warn ? t.c.warning : t.c.muted} style={{ fontSize: t.fs(13), lineHeight: t.fs(17) }}>
+                      {notice.text}
+                    </T>
+                  ) : null}
+                </>
+              ) : (
+                <T v="input" color={t.c.faint} style={big}>
+                  {busy ? 'Çevriliyor…' : 'Çeviri'}
+                </T>
+              )}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: t.sp(16), paddingRight: t.sp(6), paddingVertical: t.sp(4) }}>
+              {leftAction}
+              <View style={{ flex: 1 }} />
+              <PanelIcon
+                icon={speakingResult && !loadingVoice ? 'square' : 'volume'}
+                label={speakingResult ? 'Durdur' : 'Çeviriyi dinle'}
+                loading={loadingVoice}
+                active={speakingResult && !loadingVoice}
+                disabled={!hasResult}
+                onPress={speak}
+              />
+              <PanelIcon icon="copy" label="Çeviriyi kopyala" disabled={!hasResult} onPress={() => void copyResult()} />
+              <PanelIcon icon="star" label={favorite ? 'Kaydedilenlerden çıkar' : 'Çeviriyi kaydet'} disabled={!hasResult} onPress={toggleFavorite} active={favorite} />
+              <PanelIcon icon="share" label="Paylaş" disabled={!hasResult} onPress={() => void share()} />
+              <PanelIcon icon="maximize" label="Tam ekran" disabled={!hasResult} onPress={fullscreen} />
+            </View>
+          </View>
+
+          {/* always-visible AI disclaimer (owner + Google Play) */}
+          <T v="caption" weight="regular" color={t.c.muted} style={{ textAlign: 'center', paddingHorizontal: t.sp(16), fontSize: t.fs(12.5), lineHeight: t.fs(17) }}>
             Yapay zekâ hata yapabilir. Önemli metinleri kontrol edin.
           </T>
         </View>
-
-        <ShortcutTiles onOpen={(r) => navigate(r)} />
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

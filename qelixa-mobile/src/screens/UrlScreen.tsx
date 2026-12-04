@@ -6,7 +6,8 @@ import { PageHeader } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { ReportSheet } from '../components/ReportSheet';
-import { GlowButton, Input, ProgressBar, SecondaryButton, T } from '../components/ui';
+import { Card } from '../components/tools/Clean';
+import { Input, PrimaryButton, ProgressBar, SecondaryButton, T } from '../components/ui';
 import { useSpeaker } from '../hooks/useVoice';
 import { ERROR_MESSAGES, extractUrl, translateText, type WebPage } from '../lib/api';
 import { detectLanguage } from '../lib/detectLanguage';
@@ -131,9 +132,10 @@ export function UrlScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Web Sayfası Çevirisi" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(10), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.urlBox, { borderWidth: t.m.hair, borderRadius: t.radius.md, paddingHorizontal: t.sp(11), gap: t.sp(8), borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-          <Icon name="link" size={t.sp(16)} color={t.c.silver} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(12), gap: t.sp(16), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
+        <Card style={{ gap: t.sp(14) }}>
+        <View style={[styles.urlBox, { borderRadius: t.sp(12), paddingHorizontal: t.sp(14), gap: t.sp(10), backgroundColor: t.c.panelHi }]}>
+          <Icon name="link" size={t.sp(20)} color={t.c.muted} />
           <Input
             value={url}
             onChangeText={(v) => {
@@ -147,7 +149,7 @@ export function UrlScreen() {
             returnKeyType="go"
             onSubmitEditing={() => void load()}
             accessibilityLabel="Web sayfası adresi"
-            style={{ flex: 1, minWidth: 0, minHeight: t.sp(40) }}
+            style={{ flex: 1, minWidth: 0, minHeight: t.sp(52), fontSize: t.fs(16) }}
           />
           {url ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Adresi temizle" onPress={() => setUrl('')} hitSlop={8}>
@@ -159,10 +161,11 @@ export function UrlScreen() {
             </Pressable>
           )}
         </View>
-        <SecondaryButton text={loading ? 'Açılıyor…' : 'Sayfayı Aç'} icon="download" onPress={() => void load()} disabled={loading || !url.trim()} />
-        <T v="caption" color={t.c.muted} weight="regular">
-          Sayfadaki yazılar alınır; menü, reklam ve kodlar ayıklanır. Giriş gerektiren sayfalar açılamaz.
+        <T v="small" color={t.c.muted} style={{ fontSize: t.fs(13) }}>
+          Yalnızca sayfadaki yazılar alınır. Giriş gerektiren sayfalar açılamaz.
         </T>
+        <PrimaryButton text={loading ? 'Açılıyor…' : 'Sayfayı Aç'} icon="download" onPress={() => void load()} disabled={loading || !url.trim()} style={{ minHeight: t.sp(48), borderRadius: t.sp(14) }} />
+        </Card>
 
         {loading ? (
           <View style={{ alignItems: 'center', paddingVertical: 16 }}>
@@ -171,14 +174,14 @@ export function UrlScreen() {
         ) : null}
 
         {problem ? (
-          <View accessibilityRole="alert" style={[styles.card, { borderColor: 'rgba(215,38,56,0.5)', backgroundColor: 'rgba(215,38,56,0.08)' }]}>
+          <View accessibilityRole="alert" style={[styles.card, { borderRadius: t.sp(12), padding: t.sp(14), backgroundColor: t.dark ? 'rgba(255,90,102,0.10)' : 'rgba(200,30,48,0.07)' }]}>
             <T v="small">{problem}</T>
           </View>
         ) : null}
 
         {page ? (
           <>
-            <View style={[styles.card, { borderColor: t.c.border, backgroundColor: t.c.panel }]}>
+            <View style={[styles.card, { borderRadius: t.sp(16), padding: t.sp(16), backgroundColor: t.c.panel }]}>
               <T v="bodyStrong" numberOfLines={3}>
                 {page.title || host}
               </T>
@@ -201,13 +204,12 @@ export function UrlScreen() {
             {running ? (
               <SecondaryButton text="Durdur" icon="square" onPress={() => abort.current?.abort()} />
             ) : (
-              <GlowButton
-                label="Sayfayı çevir"
+              <PrimaryButton
                 text={done > 0 && !finished ? 'Devam Et' : 'Çevir'}
                 icon="refresh"
                 onPress={() => void run()}
                 disabled={finished || pieces.length === 0}
-                style={{ alignSelf: 'center' }}
+                style={{ minHeight: t.sp(48), borderRadius: t.sp(14) }}
               />
             )}
             {translated ? (
@@ -230,8 +232,8 @@ export function UrlScreen() {
                   />
                   <SecondaryButton text="Paylaş" icon="share" style={{ flex: 1 }} onPress={share} />
                 </View>
-                <View style={[styles.card, { borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-                  <T selectable v="input" style={{ lineHeight: t.fs(22), writingDirection: isRtl(target) ? 'rtl' : 'auto' }}>
+                <View style={[styles.card, { borderRadius: t.sp(16), padding: t.sp(16), backgroundColor: t.c.panel }]}>
+                  <T selectable v="input" style={{ fontSize: t.fs(18), lineHeight: t.fs(26), writingDirection: isRtl(target) ? 'rtl' : 'auto' }}>
                     {translated}
                   </T>
                 </View>
@@ -256,7 +258,7 @@ export function UrlScreen() {
                 </T>
               </>
             ) : (
-              <View style={[styles.card, { borderColor: t.c.border }]}>
+              <View style={[styles.card, { borderRadius: t.sp(16), padding: t.sp(16), backgroundColor: t.c.panel }]}>
                 <T v="caption" color={t.c.muted} weight="regular">
                   Sayfa metni
                 </T>
@@ -282,5 +284,5 @@ function safeHost(u: string): string {
 
 const styles = StyleSheet.create({
   urlBox: { flexDirection: 'row', alignItems: 'center' },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 11, padding: 12, gap: 6 },
+  card: { gap: 6 },
 });

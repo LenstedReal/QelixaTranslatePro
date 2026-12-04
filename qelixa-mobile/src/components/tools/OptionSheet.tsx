@@ -28,19 +28,17 @@ export function OptionSheet({ title, options, onClose }: { title: string; option
       <View
         accessibilityViewIsModal
         style={{
-          backgroundColor: t.dark ? '#0A0E14' : t.c.panel,
-          borderTopLeftRadius: t.radius.xl,
-          borderTopRightRadius: t.radius.xl,
-          borderWidth: t.m.hair,
-          borderColor: t.c.borderStrong,
-          paddingTop: t.sp(8),
-          paddingHorizontal: t.px(37),
-          paddingBottom: insets.bottom + t.sp(14),
-          gap: t.sp(7),
+          backgroundColor: t.c.panel,
+          borderTopLeftRadius: t.sp(20),
+          borderTopRightRadius: t.sp(20),
+          paddingTop: t.sp(10),
+          paddingHorizontal: t.sp(8),
+          paddingBottom: insets.bottom + t.sp(12),
+          gap: t.sp(2),
         }}
       >
         <View style={{ alignSelf: 'center', width: t.sp(34), height: 4, borderRadius: 2, backgroundColor: t.c.border }} />
-        <T v="heading" accessibilityRole="header" style={{ paddingVertical: t.sp(4) }}>
+        <T v="heading" accessibilityRole="header" style={{ paddingVertical: t.sp(8), paddingHorizontal: t.sp(12), fontSize: t.fs(18) }}>
           {title}
         </T>
         {options.map((o) => (
@@ -53,21 +51,18 @@ export function OptionSheet({ title, options, onClose }: { title: string; option
               o.onPress();
             }}
             style={({ pressed }) => ({
-              minHeight: t.sp(46),
+              minHeight: t.sp(56),
               flexDirection: 'row',
               alignItems: 'center',
-              gap: t.sp(12),
+              gap: t.sp(16),
               paddingHorizontal: t.sp(12),
-              borderRadius: t.radius.md,
-              borderWidth: t.m.hair,
-              borderColor: t.c.border,
-              backgroundColor: t.dark ? 'rgba(255,255,255,0.02)' : t.c.panelHi,
-              opacity: pressed ? 0.7 : 1,
+              borderRadius: t.sp(12),
+              backgroundColor: pressed ? t.c.panelHi : 'transparent',
             })}
           >
-            <Icon name={o.icon} size={t.sp(18)} color={o.danger ? t.c.danger : t.c.silver} />
+            <Icon name={o.icon} size={t.sp(22)} color={o.danger ? t.c.danger : t.c.muted} />
             <View style={{ flex: 1, minWidth: 0, paddingVertical: t.sp(6) }}>
-              <T v="body" weight="medium" color={o.danger ? t.c.danger : t.c.text} numberOfLines={1}>
+              <T v="body" color={o.danger ? t.c.danger : t.c.text} numberOfLines={1} style={{ fontSize: t.fs(16) }}>
                 {o.label}
               </T>
               {o.hint ? (

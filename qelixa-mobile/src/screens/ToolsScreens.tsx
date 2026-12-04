@@ -6,7 +6,8 @@ import { PageHeader, useNavSpace } from '../components/chrome';
 import { Icon, type IconName } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { OptionSheet } from '../components/tools/OptionSheet';
-import { GlowButton, Input, Panel, ProgressBar, SecondaryButton, T } from '../components/ui';
+import { Card } from '../components/tools/Clean';
+import { Input, PrimaryButton, ProgressBar, SecondaryButton, T } from '../components/ui';
 import { translateText } from '../lib/api';
 import { buildDocument, isAllowedDocument, MAX_DOC_BYTES, parseDocument, type DocLine } from '../lib/documentParser';
 import { pickTextFile } from '../lib/files';
@@ -24,14 +25,14 @@ function sentence(m: string): string {
 
 type ToolKey = 'text' | 'voice' | 'image' | 'doc' | 'web' | 'batch';
 
-/** The six tiles of the "Araçlar" reference, in its order (2 × 3). Belge / Toplu icons are white there. */
-const TOOLS: ReadonlyArray<{ key: ToolKey; icon: IconName; label: string; blue: boolean }> = [
-  { key: 'text', icon: 'fileText', label: 'Metin Çevirisi', blue: true },
-  { key: 'voice', icon: 'mic', label: 'Sesli Çeviri', blue: true },
-  { key: 'image', icon: 'image', label: 'Görsel Çeviri', blue: true },
-  { key: 'doc', icon: 'file', label: 'Belge Çevirisi', blue: false },
-  { key: 'web', icon: 'link', label: 'Web Sayfası Çevirisi', blue: true },
-  { key: 'batch', icon: 'layers', label: 'Toplu Çeviri', blue: false },
+/** The six tools, each with one short line (§14 clean grid). */
+const TOOLS: ReadonlyArray<{ key: ToolKey; icon: IconName; label: string; hint: string }> = [
+  { key: 'text', icon: 'fileText', label: 'Metin', hint: 'Yazarak çevirin' },
+  { key: 'voice', icon: 'mic', label: 'Ses', hint: 'Konuşma ve sesle yazma' },
+  { key: 'image', icon: 'image', label: 'Görsel', hint: 'Fotoğraftaki metni çevirin' },
+  { key: 'doc', icon: 'file', label: 'Belge', hint: '.txt, .md, .srt, .vtt' },
+  { key: 'web', icon: 'link', label: 'Web sayfası', hint: 'Bağlantıyı yapıştırın' },
+  { key: 'batch', icon: 'layers', label: 'Toplu çeviri', hint: 'Satır satır, en fazla 50' },
 ];
 
 export function ToolsScreen() {
@@ -40,14 +41,9 @@ export function ToolsScreen() {
   const ui = useUI();
   const { navigate, reset } = useRouter();
   const app = useApp();
-  // Reference mini screen: tiles 114 × 79.5 px, 17.5 px apart, rows 14.5 px apart (aspect 1.43).
-  const side = t.px(37);
-  const tileW = Math.floor((Math.min(t.m.W, 560) - side * 2) / 2.155);
-  const gap = Math.min(t.m.W, 560) - side * 2 - tileW * 2;
-  const tileH = Math.round(tileW / 1.43);
-  const rowGap = Math.round(tileH * 0.182);
-  const blue = t.dark ? '#45C3EC' : t.c.blue;
-  const white = t.dark ? '#E9ECF0' : t.c.silver;
+  const side = t.sp(16);
+  const gap = t.sp(12);
+  const tileW = Math.floor((Math.min(t.m.W, 560) - side * 2 - gap) / 2);
 
   const handOff = (kind: 'dictate' | 'camera' | 'library') => {
     app.setDraft({ intent: { kind, at: Date.now() } });
@@ -87,31 +83,31 @@ export function ToolsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Araçlar" onBack={() => reset('home')} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: side, paddingTop: t.sp(10), paddingBottom: nav.total + t.sp(8) }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: side, paddingTop: t.sp(12), paddingBottom: nav.total + t.sp(16) }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
           {TOOLS.map((tool) => (
             <Pressable
               key={tool.key}
               accessibilityRole="button"
               accessibilityLabel={tool.label}
+              accessibilityHint={tool.hint}
               onPress={() => open(tool.key)}
               style={({ pressed }) => ({
                 width: tileW,
-                height: tileH,
-                borderRadius: t.sp(13),
-                borderWidth: t.m.hair,
-                borderColor: t.c.borderStrong,
-                backgroundColor: t.dark ? '#080C11' : t.c.panel,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: t.sp(9),
-                paddingHorizontal: t.sp(8),
-                opacity: pressed ? 0.7 : 1,
+                minHeight: t.sp(116),
+                borderRadius: t.sp(16),
+                backgroundColor: pressed ? t.c.panelHi : t.c.panel,
+                padding: t.sp(16),
+                gap: t.sp(6),
               })}
             >
-              <Icon name={tool.icon} size={t.sp(34)} color={tool.blue ? blue : white} />
-              <T v="label" weight="medium" numberOfLines={2} style={{ fontSize: t.fs(12.5), lineHeight: t.fs(16), textAlign: 'center' }}>
+              <Icon name={tool.icon} size={t.sp(24)} color={t.c.accent} />
+              <View style={{ flex: 1 }} />
+              <T v="heading" numberOfLines={1} style={{ fontSize: t.fs(16) }}>
                 {tool.label}
+              </T>
+              <T v="small" color={t.c.muted} numberOfLines={2} style={{ fontSize: t.fs(13) }}>
+                {tool.hint}
               </T>
             </Pressable>
           ))}
@@ -125,7 +121,7 @@ export function ToolsScreen() {
 export function LangPair({ source, target, onSource, onTarget }: { source: string; target: string; onSource: (c: string) => void; onTarget: (c: string) => void }) {
   const t = useTheme();
   const ui = useUI();
-  const h = Math.max(t.px(76), t.sp(32));
+  const h = t.sp(48);
   const btn = (label: string, code: string, set: (c: string) => void) => (
     <Pressable
       accessibilityRole="button"
@@ -139,25 +135,22 @@ export function LangPair({ source, target, onSource, onTarget }: { source: strin
         flex: 1,
         minWidth: 0,
         height: h,
-        borderRadius: t.px(22),
-        borderWidth: t.m.hair,
-        borderColor: t.c.borderStrong,
-        backgroundColor: t.c.panel,
-        paddingHorizontal: t.sp(12),
+        borderRadius: t.sp(14),
+        backgroundColor: pressed ? t.c.panelHi : t.c.panel,
+        paddingHorizontal: t.sp(14),
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.sp(6),
-        opacity: pressed ? 0.7 : 1,
       })}
     >
-      <T v="label" style={{ flex: 1 }} numberOfLines={1}>
+      <T v="label" style={{ flex: 1, fontSize: t.fs(15) }} numberOfLines={1}>
         {languageName(code)}
       </T>
       <Icon name="chevronDown" size={t.sp(14)} color={t.c.silver} />
     </Pressable>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.px(32) }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(8) }}>
       {btn('Kaynak dil', source, onSource)}
       <Pressable
         accessibilityRole="button"
@@ -168,18 +161,15 @@ export function LangPair({ source, target, onSource, onTarget }: { source: strin
           onTarget(source);
         }}
         style={({ pressed }) => ({
-          width: Math.max(t.px(85), t.sp(34)),
+          width: h,
           height: h,
-          borderRadius: t.px(22),
-          borderWidth: t.m.hair,
-          borderColor: 'rgba(40,117,184,0.75)',
-          backgroundColor: t.dark ? 'rgba(40,117,184,0.10)' : 'rgba(40,117,184,0.08)',
+          borderRadius: h / 2,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Icon name="swap" size={t.sp(17)} color={t.dark ? '#5AA7EA' : t.c.blue} />
+        <Icon name="swap" size={t.sp(20)} color={t.c.silver} />
       </Pressable>
       {btn('Hedef dil', target, onTarget)}
     </View>
@@ -217,7 +207,7 @@ function Notice({ text }: { text: string }) {
   return (
     <View
       accessibilityRole="alert"
-      style={{ flexDirection: 'row', gap: t.sp(8), alignItems: 'flex-start', borderWidth: t.m.hair, borderColor: 'rgba(215,38,56,0.5)', backgroundColor: 'rgba(215,38,56,0.08)', borderRadius: t.radius.md, padding: t.sp(10) }}
+      style={{ flexDirection: 'row', gap: t.sp(10), alignItems: 'flex-start', backgroundColor: t.dark ? 'rgba(255,90,102,0.10)' : 'rgba(200,30,48,0.07)', borderRadius: t.sp(12), padding: t.sp(14) }}
     >
       <Icon name="alert" size={t.sp(15)} color={t.c.danger} />
       <T v="small" style={{ flex: 1 }}>
@@ -282,20 +272,20 @@ export function BatchScreen() {
     <View style={{ flex: 1 }}>
       <PageHeader title="Toplu Çeviri" />
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(10), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(20) }}
+        contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(12), gap: t.sp(16), paddingBottom: insets.bottom + t.sp(20) }}
         keyboardShouldPersistTaps="handled"
       >
         <LangPair source={source} target={target} onSource={setSource} onTarget={setTarget} />
-        <Panel padded={false}>
+        <Card padded={false}>
           <Input
             value={input}
             onChangeText={setInput}
             multiline
             placeholder="Her satıra bir metin yazın"
             accessibilityLabel="Çevrilecek satırlar"
-            style={{ minHeight: t.sp(110), padding: t.sp(12) }}
+            style={{ minHeight: t.sp(140), padding: t.sp(16), fontSize: t.fs(17) }}
           />
-        </Panel>
+        </Card>
         <T v="caption" color={tooMany ? t.c.danger : t.c.muted}>
           {tooMany ? `En fazla 50 satır çevrilebilir. ${lines.length - 50} satırı silin.` : `${lines.length} / 50 satır`}
         </T>
@@ -305,12 +295,12 @@ export function BatchScreen() {
             <SecondaryButton text="Durdur" icon="square" onPress={() => abort.current?.abort()} />
           </>
         ) : (
-          <GlowButton label="Satırları çevir" text="Çevir" icon="refresh" onPress={run} disabled={!lines.length || tooMany} style={{ alignSelf: 'center' }} />
+          <PrimaryButton text="Çevir" icon="refresh" onPress={run} disabled={!lines.length || tooMany} style={{ minHeight: t.sp(48), borderRadius: t.sp(14) }} />
         )}
         {rows.length > 0 ? (
-          <Panel padded={false}>
+          <Card padded={false}>
             {rows.map((r, i) => (
-              <View key={i} style={{ paddingHorizontal: t.sp(12), paddingVertical: t.sp(8), gap: t.sp(2), borderTopWidth: i === 0 ? 0 : t.m.hair, borderColor: t.c.border }}>
+              <View key={i} style={{ paddingHorizontal: t.sp(16), paddingVertical: t.sp(12), minHeight: t.sp(52), gap: t.sp(4), borderTopWidth: i === 0 ? 0 : t.m.hair, borderColor: t.c.border }}>
                 <T v="small" color={t.c.muted}>
                   {r.source}
                 </T>
@@ -329,7 +319,7 @@ export function BatchScreen() {
                 )}
               </View>
             ))}
-          </Panel>
+          </Card>
         ) : null}
         {done > 0 && !running ? (
           <View style={{ flexDirection: 'row', gap: t.sp(10) }}>
@@ -435,10 +425,10 @@ export function DocumentScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Belge Çevirisi" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(10), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(20) }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(12), gap: t.sp(16), paddingBottom: insets.bottom + t.sp(20) }}>
         <LangPair source={source} target={target} onSource={setSource} onTarget={setTarget} />
-        <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(10) }}>
-          <Icon name="file" size={t.sp(20)} color={t.c.silver} />
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(14) }}>
+          <Icon name="file" size={t.sp(22)} color={t.c.muted} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T v="body" weight="medium" numberOfLines={1}>
               {name || 'Belge seçin'}
@@ -448,7 +438,7 @@ export function DocumentScreen() {
             </T>
           </View>
           <SecondaryButton text={name ? 'Değiştir' : 'Belge Seç'} icon="upload" onPress={pick} disabled={running} />
-        </Panel>
+        </Card>
         <T v="caption" color={t.c.muted}>
           Altyazı zamanları, sıra numaraları, Markdown işaretleri ve kod blokları korunur; yalnızca metin satırları çevrilir.
         </T>
@@ -470,13 +460,12 @@ export function DocumentScreen() {
                 <SecondaryButton text="Durdur" icon="square" style={{ flex: 1 }} onPress={() => abort.current?.abort()} />
               </View>
             ) : (
-              <GlowButton
-                label="Belgeyi çevir"
+              <PrimaryButton
                 text={done > 0 && done < translatable.length ? 'Devam Et' : 'Çevir'}
                 icon="refresh"
                 onPress={start}
                 disabled={translatable.length === 0 || done === translatable.length}
-                style={{ alignSelf: 'center' }}
+                style={{ minHeight: t.sp(48), borderRadius: t.sp(14) }}
               />
             )}
             {done > 0 && !running ? (
@@ -485,11 +474,11 @@ export function DocumentScreen() {
                 <SecondaryButton text="Çift Dilli Paylaş" icon="files" style={{ flex: 1 }} onPress={() => share(true)} />
               </View>
             ) : null}
-            <Panel padded={false}>
+            <Card padded={false}>
               {lines.slice(0, 120).map((l) => (
                 <View
                   key={l.index}
-                  style={{ flexDirection: 'row', gap: t.sp(8), paddingHorizontal: t.sp(10), paddingVertical: t.sp(5), borderTopWidth: l.index === 0 ? 0 : t.m.hair, borderColor: t.c.border, opacity: l.translatable ? 1 : 0.55 }}
+                  style={{ flexDirection: 'row', gap: t.sp(8), paddingHorizontal: t.sp(14), paddingVertical: t.sp(8), borderTopWidth: l.index === 0 ? 0 : t.m.hair, borderColor: t.c.border, opacity: l.translatable ? 1 : 0.55 }}
                 >
                   <T v="caption" color={t.c.faint} style={{ width: t.sp(28) }}>
                     {l.index + 1}
@@ -512,7 +501,7 @@ export function DocumentScreen() {
                   </View>
                 </View>
               ))}
-            </Panel>
+            </Card>
             {lines.length > 120 ? (
               <T v="caption" color={t.c.muted} style={{ textAlign: 'center' }}>
                 Önizlemede ilk 120 satır gösteriliyor; paylaşılan belge tamamını içerir.

@@ -6,7 +6,8 @@ import { PageHeader } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { ReportSheet } from '../components/ReportSheet';
-import { EmptyState, IconButton, PulseDot, T } from '../components/ui';
+import { Empty } from '../components/tools/Clean';
+import { IconButton, PulseDot, T } from '../components/ui';
 import { useDictation, useSpeaker } from '../hooks/useVoice';
 import { translateText } from '../lib/api';
 import { AUTO, isRtl, languageName } from '../lib/languages';
@@ -138,7 +139,7 @@ export function ConversationScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Karşılıklı Konuşma" right={<IconButton icon="trash" label="Konuşmayı temizle" variant="ghost" color={t.c.text} iconSize={t.sp(18)} onPress={clear} disabled={!turns.length} />} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.px(32), paddingHorizontal: t.px(37), paddingTop: t.sp(4), paddingBottom: t.sp(8) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(8), paddingHorizontal: t.sp(16), paddingTop: t.sp(4), paddingBottom: t.sp(8) }}>
         <LangButton code={langA} tone="blue" onPress={() => pick('a')} label="Birinci kişinin dili" />
         <IconButton
           icon="swap"
@@ -147,8 +148,10 @@ export function ConversationScreen() {
             setLangA(langB);
             setLangB(langA);
           }}
-          size={Math.max(t.px(85), t.sp(34))}
-          color={t.dark ? '#5AA7EA' : t.c.blue}
+          size={t.sp(44)}
+          iconSize={t.sp(20)}
+          variant="ghost"
+          color={t.c.silver}
         />
         <LangButton code={langB} tone="red" onPress={() => pick('b')} label="İkinci kişinin dili" />
       </View>
@@ -156,15 +159,13 @@ export function ConversationScreen() {
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: t.px(37), paddingVertical: t.sp(10), gap: t.sp(10), flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingVertical: t.sp(12), gap: t.sp(12), flexGrow: 1 }}
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
         {turns.length === 0 && !live ? (
-          <EmptyState
-            icon="messages"
-            title="Konuşmaya başlayın"
-            text="Konuşmak için kendi dilinizin düğmesine dokunun."
-          />
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <Empty icon="messages" text="Konuşmak için kendi dilinizin düğmesine dokunun." />
+          </View>
         ) : null}
         {turns.map((turn) => {
           const key = `conv-${turn.id}`;
@@ -174,7 +175,7 @@ export function ConversationScreen() {
               <T v="caption" color={t.c.muted} weight="regular">
                 {languageName(turn.from)} → {languageName(turn.to)}
               </T>
-              <T v="small" color={t.c.silver} style={{ writingDirection: isRtl(turn.from) ? 'rtl' : 'auto' }}>
+              <T v="body" color={t.c.muted} style={{ fontSize: t.fs(14), writingDirection: isRtl(turn.from) ? 'rtl' : 'auto' }}>
                 {turn.source}
               </T>
               {turn.pending ? (
@@ -190,7 +191,7 @@ export function ConversationScreen() {
                 </T>
               ) : (
                 <>
-                  <T selectable v="input" weight="medium" style={{ fontSize: t.fs(15.5), lineHeight: t.fs(22), writingDirection: isRtl(turn.to) ? 'rtl' : 'auto' }}>
+                  <T selectable v="input" style={{ fontSize: t.fs(19), lineHeight: t.fs(26), writingDirection: isRtl(turn.to) ? 'rtl' : 'auto' }}>
                     {turn.translated}
                   </T>
                   <View style={{ flexDirection: 'row', gap: 6, alignSelf: turn.side === 'a' ? 'flex-start' : 'flex-end' }}>
@@ -231,12 +232,12 @@ export function ConversationScreen() {
                 {dict.snap.status === 'starting' ? 'Mikrofon açılıyor…' : `Dinleniyor · ${languageName(live.side === 'a' ? langA : langB)}`}
               </T>
             </View>
-            <T v="body">{live.text || '…'}</T>
+            <T v="input" style={{ fontSize: t.fs(19), lineHeight: t.fs(26) }}>{live.text || '…'}</T>
           </View>
         ) : null}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: t.px(37), paddingTop: t.sp(8), paddingBottom: insets.bottom + t.sp(8), gap: t.sp(6) }}>
+      <View style={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(12), paddingBottom: insets.bottom + t.sp(10), gap: t.sp(8), borderTopWidth: t.m.hair, borderColor: t.c.border, backgroundColor: t.c.bg }}>
         <View style={{ flexDirection: 'row', gap: t.sp(10) }}>
           <MicButton code={langA} tone="blue" active={activeSide === 'a'} onPress={() => listen('a')} />
           <MicButton code={langB} tone="red" active={activeSide === 'b'} onPress={() => listen('b')} />
@@ -250,9 +251,7 @@ export function ConversationScreen() {
 }
 
 function bubbleColors(t: ReturnType<typeof useTheme>, side: Side) {
-  return side === 'a'
-    ? { borderColor: 'rgba(40,117,184,0.45)', backgroundColor: t.dark ? 'rgba(40,117,184,0.10)' : 'rgba(40,117,184,0.07)' }
-    : { borderColor: 'rgba(215,38,56,0.45)', backgroundColor: t.dark ? 'rgba(215,38,56,0.09)' : 'rgba(215,38,56,0.06)' };
+  return side === 'a' ? { backgroundColor: t.c.panel } : { backgroundColor: t.c.surface };
 }
 
 function LangButton({ code, tone, onPress, label }: { code: string; tone: 'blue' | 'red'; onPress: () => void; label: string }) {
@@ -264,10 +263,11 @@ function LangButton({ code, tone, onPress, label }: { code: string; tone: 'blue'
       onPress={onPress}
       style={({ pressed }) => [
         styles.lang,
-        { minHeight: Math.max(t.px(76), t.sp(32)), borderRadius: t.px(22), paddingHorizontal: t.sp(12), borderWidth: t.m.hair, borderColor: tone === 'blue' ? 'rgba(40,117,184,0.6)' : 'rgba(215,38,56,0.6)', backgroundColor: t.c.panel, opacity: pressed ? 0.75 : 1 },
+        { minHeight: t.sp(48), borderRadius: t.sp(14), paddingHorizontal: t.sp(14), gap: t.sp(6), backgroundColor: pressed ? t.c.panelHi : t.c.panel },
       ]}
     >
-      <T v="label" numberOfLines={1} style={{ flex: 1 }}>
+      <View style={{ width: t.sp(8), height: t.sp(8), borderRadius: 4, backgroundColor: tone === 'blue' ? t.c.silver : t.c.accent }} />
+      <T v="label" numberOfLines={1} style={{ flex: 1, fontSize: t.fs(15) }}>
         {languageName(code)}
       </T>
       <Icon name="chevronDown" size={t.sp(14)} color={t.c.silver} />
@@ -277,7 +277,7 @@ function LangButton({ code, tone, onPress, label }: { code: string; tone: 'blue'
 
 function MicButton({ code, tone, active, onPress }: { code: string; tone: 'blue' | 'red'; active: boolean; onPress: () => void }) {
   const t = useTheme();
-  const color = tone === 'blue' ? '#2875B8' : '#D72638';
+  const color = tone === 'blue' ? t.c.silver : t.c.accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -286,11 +286,11 @@ function MicButton({ code, tone, active, onPress }: { code: string; tone: 'blue'
       onPress={onPress}
       style={({ pressed }) => [
         styles.mic,
-        { height: t.sp(56), borderRadius: t.radius.xl, gap: t.sp(4), borderColor: color, backgroundColor: active ? color : t.dark ? 'rgba(255,255,255,0.03)' : t.c.panel, opacity: pressed ? 0.8 : 1 },
+        { height: t.sp(64), borderRadius: t.sp(32), gap: t.sp(8), backgroundColor: active ? t.c.accent : t.c.panel, opacity: pressed ? 0.8 : 1 },
       ]}
     >
       <Icon name={active ? 'square' : 'mic'} size={t.sp(20)} color={active ? '#FFFFFF' : color} strokeWidth={1.9} />
-      <T v="label" color={active ? '#FFFFFF' : t.c.text} numberOfLines={1}>
+      <T v="label" color={active ? '#FFFFFF' : t.c.text} numberOfLines={1} style={{ fontSize: t.fs(15) }}>
         {active ? 'Bitir' : languageName(code)}
       </T>
     </Pressable>
@@ -299,8 +299,8 @@ function MicButton({ code, tone, active, onPress }: { code: string; tone: 'blue'
 
 const styles = StyleSheet.create({
   lang: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
-  bubble: { maxWidth: '88%', borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, gap: 4 },
+  bubble: { maxWidth: '88%', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
   left: { alignSelf: 'flex-start', borderTopLeftRadius: 6 },
   right: { alignSelf: 'flex-end', borderTopRightRadius: 6 },
-  mic: { flex: 1, borderWidth: 1.2, alignItems: 'center', justifyContent: 'center' },
+  mic: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 });

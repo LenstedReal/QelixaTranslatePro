@@ -5,7 +5,8 @@ import { PageHeader } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { OptionSheet } from '../components/tools/OptionSheet';
-import { EmptyState, IconButton, SearchField, T } from '../components/ui';
+import { Empty, RowDivider } from '../components/tools/Clean';
+import { IconButton, SearchField, T } from '../components/ui';
 import { languageName, shortCode } from '../lib/languages';
 import type { HistoryItem } from '../lib/storage';
 import { useRouter } from '../navigation/router';
@@ -51,8 +52,12 @@ const EntryRow = memo(function EntryRow({
   trailing,
   onOpen,
   onMore,
+  first,
+  last,
 }: {
   item: HistoryItem;
+  first: boolean;
+  last: boolean;
   trailing: ReactNode;
   onOpen: (item: HistoryItem) => void;
   onMore: (item: HistoryItem) => void;
@@ -70,19 +75,22 @@ const EntryRow = memo(function EntryRow({
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: t.sp(8),
-        minHeight: t.sp(53),
-        paddingLeft: t.sp(12),
-        paddingRight: t.sp(6),
-        paddingVertical: t.sp(8),
-        borderRadius: t.sp(12),
-        borderWidth: t.m.hair,
-        borderColor: t.c.borderStrong,
-        backgroundColor: t.dark ? '#070D12' : t.c.panel,
-        opacity: pressed ? 0.7 : 1,
+        gap: t.sp(10),
+        minHeight: t.sp(64),
+        paddingLeft: t.sp(16),
+        paddingRight: t.sp(10),
+        paddingVertical: t.sp(12),
+        borderTopLeftRadius: first ? t.sp(16) : 0,
+        borderTopRightRadius: first ? t.sp(16) : 0,
+        borderBottomLeftRadius: last ? t.sp(16) : 0,
+        borderBottomRightRadius: last ? t.sp(16) : 0,
+        backgroundColor: pressed ? t.c.panelHi : t.c.panel,
       })}
     >
-      <View style={{ flex: 1, minWidth: 0, gap: t.sp(2) }}>
+      <View style={{ flex: 1, minWidth: 0, gap: t.sp(4) }}>
+        <T v="body" numberOfLines={1} style={{ fontSize: t.fs(16) }}>
+          {firstLine(item.translated)}
+        </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(6) }}>
           <T v="caption" color={t.c.muted}>
             {shortCode(item.sourceLang)}
@@ -91,16 +99,13 @@ const EntryRow = memo(function EntryRow({
           <T v="caption" color={t.c.muted}>
             {shortCode(item.targetLang)}
           </T>
-          <T v="small" color={t.c.silver} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+          <T v="small" color={t.c.muted} numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: t.fs(13.5) }}>
             {firstLine(item.source)}
           </T>
           <T v="caption" weight="regular" color={t.c.faint}>
             {when(item.createdAt)}
           </T>
         </View>
-        <T v="body" numberOfLines={1}>
-          {firstLine(item.translated)}
-        </T>
       </View>
       {trailing}
     </Pressable>
@@ -161,9 +166,14 @@ function ListBody({ items, empty, trailing, query }: { items: HistoryItem[]; emp
     <FlatList
       data={items}
       keyExtractor={(i) => i.id}
-      renderItem={({ item }) => <EntryRow item={item} onOpen={open} onMore={more} trailing={trailing(item)} />}
+      renderItem={({ item, index }) => <EntryRow item={item} first={index === 0} last={index === items.length - 1} onOpen={open} onMore={more} trailing={trailing(item)} />}
+      ItemSeparatorComponent={() => (
+        <View style={{ backgroundColor: t.c.panel }}>
+          <RowDivider inset={t.sp(16)} />
+        </View>
+      )}
       ListEmptyComponent={<>{empty}</>}
-      contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(6), paddingBottom: insets.bottom + t.sp(20), gap: t.sp(7) }}
+      contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(8), paddingBottom: insets.bottom + t.sp(24) }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       initialNumToRender={14}
@@ -196,11 +206,11 @@ export function HistoryScreen() {
   };
 
   const empty = query.trim() ? (
-    <EmptyState icon="search" title="Sonuç bulunamadı" text="Başka bir kelimeyle aramayı deneyin." />
+    <Empty icon="search" text="Sonuç bulunamadı." />
   ) : !app.settings.saveHistory && app.history.length === 0 ? (
-    <EmptyState icon="history" title="Geçmiş kaydı kapalı" text="Ayarlar’dan geçmiş kaydını açabilirsiniz." />
+    <Empty icon="history" text="Geçmiş kaydı kapalı. Ayarlar’dan açabilirsiniz." />
   ) : (
-    <EmptyState icon="history" title="Henüz geçmiş yok" text="Çevirileriniz burada görünür." />
+    <Empty icon="history" text="Çevirileriniz burada görünür." />
   );
 
   return (
@@ -225,13 +235,13 @@ export function HistoryScreen() {
           </>
         }
       />
-      {searching ? <SearchField value={query} onChangeText={setQuery} placeholder="Geçmişte ara" label="Geçmişte ara" autoFocus style={{ marginHorizontal: t.px(37), marginBottom: t.sp(6) }} /> : null}
+      {searching ? <SearchField value={query} onChangeText={setQuery} placeholder="Geçmişte ara" label="Geçmişte ara" autoFocus style={{ marginHorizontal: t.sp(16), marginBottom: t.sp(8), minHeight: t.sp(48), borderRadius: t.sp(14), borderWidth: 0 }} /> : null}
       {items.length > 0 ? (
-        <T v="caption" weight="regular" color={t.c.faint} style={{ paddingHorizontal: t.px(37), paddingBottom: t.sp(2) }}>
+        <T v="caption" weight="regular" color={t.c.faint} style={{ paddingHorizontal: t.sp(20), paddingBottom: t.sp(4) }}>
           Kaydetmek veya silmek için kayda basılı tutun.
         </T>
       ) : null}
-      <ListBody items={items} empty={empty} query={!!query} trailing={() => <Icon name="chevronRight" size={t.sp(24)} color={t.c.text} />} />
+      <ListBody items={items} empty={empty} query={!!query} trailing={() => <Icon name="chevronRight" size={t.sp(18)} color={t.c.faint} />} />
     </View>
   );
 }
@@ -246,9 +256,9 @@ export function SavedScreen() {
   const items = useFiltered(favorites, query);
 
   const empty = query.trim() ? (
-    <EmptyState icon="search" title="Sonuç bulunamadı" text="Başka bir kelimeyle aramayı deneyin." />
+    <Empty icon="search" text="Sonuç bulunamadı." />
   ) : (
-    <EmptyState icon="star" title="Henüz kaydedilen yok" text="Kaydetmek için çevirideki yıldıza dokunun." />
+    <Empty icon="star" text="Kaydetmek için çevirideki yıldıza dokunun." />
   );
 
   return (
@@ -271,7 +281,7 @@ export function SavedScreen() {
         }
       />
       {searching ? (
-        <SearchField value={query} onChangeText={setQuery} placeholder="Kaydedilenlerde ara…" label="Kaydedilenlerde ara" autoFocus style={{ marginHorizontal: t.px(37), marginBottom: t.sp(6) }} />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Kaydedilenlerde ara…" label="Kaydedilenlerde ara" autoFocus style={{ marginHorizontal: t.sp(16), marginBottom: t.sp(8), minHeight: t.sp(48), borderRadius: t.sp(14), borderWidth: 0 }} />
       ) : null}
       <ListBody
         items={items}
@@ -286,9 +296,9 @@ export function SavedScreen() {
               app.toggleFavorite(item.id);
               ui.toast('Kaydedilenlerden çıkarıldı.');
             }}
-            style={{ width: t.sp(30), height: t.sp(30), alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: t.sp(40), height: t.sp(40), alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="star" size={t.sp(21)} color={t.c.text} />
+            <Icon name="star" size={t.sp(22)} color={t.c.accent} />
           </Pressable>
         )}
       />

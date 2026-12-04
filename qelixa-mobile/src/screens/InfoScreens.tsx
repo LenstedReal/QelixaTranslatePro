@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Emblem, Signature, Wordmark } from '../components/Brand';
+import { Emblem } from '../components/Brand';
 import { PageHeader } from '../components/chrome';
 import { Icon, type IconName } from '../components/Icon';
 import { SCard, SRow, useCardGap } from '../components/settings/kit';
@@ -11,61 +11,60 @@ import { useApp } from '../state/AppState';
 import { useTheme } from '../theme/theme';
 import { APP_VERSION } from './SettingsScreens';
 
-function Body({ children }: { children: ReactNode }) {
+function Body({ children, doc }: { children: ReactNode; doc?: boolean }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const gap = useCardGap();
-  return <ScrollView contentContainerStyle={{ gap, paddingTop: t.sp(4), paddingBottom: insets.bottom + t.sp(28) }}>{children}</ScrollView>;
+  return <ScrollView contentContainerStyle={{ gap: doc ? t.sp(20) : gap, paddingTop: t.sp(8), paddingBottom: insets.bottom + t.sp(32) }}>{children}</ScrollView>;
 }
 
-/** Running text for legal and info pages: comfortable size and line height, never truncated. */
+/** Running text of document pages: 16 sp, line height 1.5, never truncated. */
 function P({ children, color }: { children: ReactNode; color?: string }) {
   const t = useTheme();
   return (
-    <T v="body" color={color ?? t.c.silver} style={{ paddingHorizontal: t.px(16), paddingVertical: t.sp(4), fontSize: t.fs(13), lineHeight: t.fs(20) }}>
+    <T v="body" color={color ?? t.c.silver} style={{ paddingHorizontal: t.sp(20), fontSize: t.fs(16), lineHeight: t.fs(24) }}>
       {children}
     </T>
   );
 }
 
-/** One fact of a policy: icon · title · full text (wraps freely). */
-function Item({ icon, label, text }: { icon: IconName; label: string; text: string }) {
+/** Document heading (section of a legal page). */
+function H({ children }: { children: ReactNode }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: t.sp(10), paddingHorizontal: t.px(16), paddingVertical: t.sp(7), borderRadius: t.px(16), borderWidth: t.m.hair, borderColor: t.dark ? 'rgba(150,160,175,0.32)' : t.c.border }}>
-      <View style={{ paddingTop: 1 }}>
-        <Icon name={icon} size={t.sp(16)} color={t.c.silver} strokeWidth={1.6} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T v="label" weight="semibold" style={{ fontSize: t.fs(12.5) }}>
-          {label}
-        </T>
-        <T v="small" color={t.c.silver} style={{ fontSize: t.fs(12.5), lineHeight: t.fs(18.5) }}>
-          {text}
-        </T>
-      </View>
+    <T v="heading" weight="semibold" accessibilityRole="header" style={{ paddingHorizontal: t.sp(20), fontSize: t.fs(20), lineHeight: t.fs(26), marginTop: t.sp(8) }}>
+      {children}
+    </T>
+  );
+}
+
+/** One clause of a policy: subheading + full paragraph. `icon` kept for readability of the call sites. */
+function Item({ label, text }: { icon?: IconName; label: string; text: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ paddingHorizontal: t.sp(20), gap: t.sp(4) }}>
+      <T v="bodyStrong" weight="semibold" style={{ fontSize: t.fs(16.5), lineHeight: t.fs(23) }}>
+        {label}
+      </T>
+      <T v="body" color={t.c.silver} style={{ fontSize: t.fs(16), lineHeight: t.fs(24) }}>
+        {text}
+      </T>
     </View>
   );
 }
 
+/** Calm note card (one surface, radius 16, no border). `red` tone only tints the title icon. */
 function Box({ title, children, tone = 'blue' }: { title: string; children: ReactNode; tone?: 'blue' | 'red' }) {
   const t = useTheme();
   return (
-    <View
-      style={{
-        marginHorizontal: t.px(37),
-        borderWidth: t.m.hair,
-        borderColor: tone === 'red' ? 'rgba(215,38,56,0.6)' : 'rgba(40,117,184,0.6)',
-        backgroundColor: tone === 'red' ? 'rgba(215,38,56,0.08)' : 'rgba(40,117,184,0.08)',
-        borderRadius: t.px(20),
-        padding: t.sp(12),
-        gap: t.sp(4),
-      }}
-    >
-      <T v="bodyStrong" style={{ fontSize: t.fs(13) }}>
-        {title}
-      </T>
-      <T v="small" color={t.c.silver} style={{ fontSize: t.fs(12.5), lineHeight: t.fs(19) }}>
+    <View style={{ marginHorizontal: t.sp(16), backgroundColor: t.c.panel, borderRadius: 16, padding: t.sp(16), gap: t.sp(6) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(8) }}>
+        <Icon name={tone === 'red' ? 'alert' : 'info'} size={t.sp(20)} color={tone === 'red' ? t.c.accent : t.c.blueText} strokeWidth={1.8} />
+        <T v="bodyStrong" weight="semibold" style={{ flex: 1, fontSize: t.fs(16) }}>
+          {title}
+        </T>
+      </View>
+      <T v="body" color={t.c.silver} style={{ fontSize: t.fs(16), lineHeight: t.fs(24) }}>
         {children}
       </T>
     </View>
@@ -119,12 +118,14 @@ export function AboutScreen() {
     <View style={{ flex: 1 }}>
       <PageHeader title="Hakkında" />
       <Body>
-        <View style={{ alignItems: 'center', paddingVertical: t.sp(10), marginHorizontal: t.px(37), backgroundColor: t.dark ? 'transparent' : '#05070A', borderRadius: t.px(24) }}>
-          <Emblem width={t.px(300)} />
-          <Wordmark width={t.px(280)} style={{ marginTop: t.sp(2) }} />
-          <View style={{ marginTop: t.sp(6) }}>
-            <Signature width={t.px(150)} lineWidth={t.px(80)} />
-          </View>
+        <View style={{ alignItems: 'center', paddingVertical: t.sp(12), gap: t.sp(4) }}>
+          <Emblem composition="none" width={t.sp(64)} />
+          <T v="title" weight="semibold" accessibilityRole="header" style={{ fontSize: t.fs(20), marginTop: t.sp(8) }}>
+            Qelixa Translate Pro
+          </T>
+          <T v="small" color={t.c.muted} style={{ fontSize: t.fs(14) }}>
+            Sürüm {APP_VERSION}
+          </T>
         </View>
         <P>Metni, sesi, fotoğraftaki yazıyı, belgeleri ve web sayfalarını çevirir; çevirileri sesli okur. Hesap gerekmez. Geçmişiniz, kaydedilenler ve sözlüğünüz yalnızca bu telefonda saklanır.</P>
         <SCard icon="info" title="Uygulama">
@@ -149,7 +150,7 @@ function WebLink({ path, label }: { path: string; label: string }) {
   const t = useTheme();
   const app = useApp();
   if (!app.apiUrl) return null;
-  return <SecondaryButton text={label} icon="externalLink" onPress={() => void Linking.openURL(`${app.apiUrl}${path}`).catch(() => undefined)} style={{ marginHorizontal: t.px(37) }} />;
+  return <SecondaryButton text={label} icon="externalLink" onPress={() => void Linking.openURL(`${app.apiUrl}${path}`).catch(() => undefined)} style={{ marginHorizontal: t.sp(20) }} />;
 }
 
 export function PrivacyScreen() {
@@ -158,37 +159,33 @@ export function PrivacyScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Gizlilik Politikası" />
-      <Body>
+      <Body doc>
         <Box title="Kısaca">
           Hesap yok, anonim hesap da açılmaz. Çevirdiğiniz ve sesli okunan metinler saklanmaz. Fotoğraflar telefonunuzdan çıkmaz. Reklam, analitik ve izleme yok; verileriniz satılmaz.
         </Box>
-        <SCard icon="shieldCheck" title="Veriler ve Saklama Süreleri">
-          <Item icon="languages" label="Çevrilecek metin" text="Çevir’e dokunduğunuzda çevrilmek üzere Cloudflare’a gönderilir. Saklanmaz; yalnızca çeviri yapılırken bellekte tutulur." />
-          <Item icon="volume" label="Sesli okunan metin" text="Doğal sesle Dinle’ye dokunduğunuzda Cloudflare ve Render aracılığıyla Microsoft’un sesli okuma hizmetine gönderilir. Bu hizmetlerde saklanmaz; oluşan ses yalnızca telefonunuzda geçici olarak tutulur." />
-          <Item icon="link" label="Web sayfası adresi" text="Sayfayı Qelixa sizin yerinize açar ve metnini alır; bu yüzden site sizin IP adresinizi görmez. Adres saklanmaz." />
-          <Item icon="mic" label="Mikrofon" text="Yalnızca mikrofon düğmesine bastığınızda kullanılır. Sesiniz, telefonunuzun konuşma tanıma hizmetiyle (Android’de Google, iPhone’da Apple) yazıya dönüştürülür; Qelixa ses kaydı tutmaz." />
-          <Item icon="camera" label="Kamera ve galeri" text="Yalnızca kamera veya galeri düğmesine bastığınızda kullanılır. Yazı telefonunuzun içinde okunur (Android’de Google ML Kit, iPhone’da Apple Vision); görsel telefonunuzdan dışarı gönderilmez." />
-          <Item icon="flag" label="Çeviri bildirimi" text="Yalnızca Bildir’i kullanırsanız kaynak metin, çeviri, diller, seçtiğiniz neden ve notunuz MongoDB Atlas’ta saklanır. IP adresi ve cihaz kimliği kaydedilmez. Bildirim 90 gün sonra kendiliğinden silinir." />
-          <Item icon="lock" label="IP adresi" text="Her istekte, kötüye kullanımı önleyen sayaçta kullanılır ve 60 saniye sonra silinir." />
-        </SCard>
-        <SCard icon="smartphone" title="Bu Telefondaki Veriler">
-          <P>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi alanında saklanır ve telefon yedeklerine (Google Drive vb.) dahil edilmez. Hepsi Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil ile veya uygulamayı kaldırarak tamamen silinir. Geçmişin kaydedilmesini aynı bölümden kapatabilirsiniz.</P>
-          <SecondaryButton text="Ayarlar’a Git" icon="settings" onPress={() => navigate('settings')} />
-        </SCard>
-        <SCard icon="globe" title="Hizmet Sağlayıcılar">
-          <P>Cloudflare, Inc. (çeviri ve uygulamanın altyapısı), Render Services, Inc. (sesli okuma ve bildirimlerin altyapısı), MongoDB, Inc. (bildirimlerin saklanması), Microsoft Corporation (sesli okuma), Google LLC (Android’de konuşma tanıma ve ML Kit), Apple Inc. (iPhone’da konuşma tanıma ve Vision). Bu şirketler verileri yalnızca hizmeti sunmak için işler; IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süre boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez.</P>
-        </SCard>
-        <SCard icon="info" title="Diğer">
-          <Item icon="mic" label="İzinler" text="Mikrofon ve kamera yalnızca ilgili düğmeye bastığınızda kullanılır; arka planda dinleme yapılmaz. Konum, rehber veya reklam kimliği izni istenmez." />
-          <Item icon="lock" label="Güvenlik" text="Tüm bağlantılar şifrelidir (HTTPS). Hizmetlere erişim şifreleri uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır." />
-          <Item icon="user" label="Çocuklar" text="Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz." />
-          <Item icon="shieldCheck" label="Haklarınız (KVKK ve GDPR)" text="Qelixa’da size bağlanabilecek bir hesap veya içerik kaydı tutulmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için web sayfasındaki iletişim adresine yazın." />
-        </SCard>
+        <H>Veriler ve Saklama Süreleri</H>
+        <Item icon="languages" label="Çevrilecek metin" text="Çevir’e dokunduğunuzda çevrilmek üzere Cloudflare’a gönderilir. Saklanmaz; yalnızca çeviri yapılırken bellekte tutulur." />
+        <Item icon="volume" label="Sesli okunan metin" text="Doğal sesle Dinle’ye dokunduğunuzda Cloudflare ve Render aracılığıyla Microsoft’un sesli okuma hizmetine gönderilir. Bu hizmetlerde saklanmaz; oluşan ses yalnızca telefonunuzda geçici olarak tutulur." />
+        <Item icon="link" label="Web sayfası adresi" text="Sayfayı Qelixa sizin yerinize açar ve metnini alır; bu yüzden site sizin IP adresinizi görmez. Adres saklanmaz." />
+        <Item icon="mic" label="Mikrofon" text="Yalnızca mikrofon düğmesine bastığınızda kullanılır. Sesiniz, telefonunuzun konuşma tanıma hizmetiyle (Android’de Google, iPhone’da Apple) yazıya dönüştürülür; Qelixa ses kaydı tutmaz." />
+        <Item icon="camera" label="Kamera ve galeri" text="Yalnızca kamera veya galeri düğmesine bastığınızda kullanılır. Yazı telefonunuzun içinde okunur (Android’de Google ML Kit, iPhone’da Apple Vision); görsel telefonunuzdan dışarı gönderilmez." />
+        <Item icon="flag" label="Çeviri bildirimi" text="Yalnızca Bildir’i kullanırsanız kaynak metin, çeviri, diller, seçtiğiniz neden ve notunuz MongoDB Atlas’ta saklanır. IP adresi ve cihaz kimliği kaydedilmez. Bildirim 90 gün sonra kendiliğinden silinir." />
+        <Item icon="lock" label="IP adresi" text="Her istekte, kötüye kullanımı önleyen sayaçta kullanılır ve 60 saniye sonra silinir." />
+        <H>Bu Telefondaki Veriler</H>
+        <P>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi alanında saklanır ve telefon yedeklerine (Google Drive vb.) dahil edilmez. Hepsi Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil ile veya uygulamayı kaldırarak tamamen silinir. Geçmişin kaydedilmesini aynı bölümden kapatabilirsiniz.</P>
+        <SecondaryButton text="Ayarlar’a Git" icon="settings" onPress={() => navigate('settings')} style={{ marginHorizontal: t.sp(20) }} />
+        <H>Hizmet Sağlayıcılar</H>
+        <P>Cloudflare, Inc. (çeviri ve uygulamanın altyapısı), Render Services, Inc. (sesli okuma ve bildirimlerin altyapısı), MongoDB, Inc. (bildirimlerin saklanması), Microsoft Corporation (sesli okuma), Google LLC (Android’de konuşma tanıma ve ML Kit), Apple Inc. (iPhone’da konuşma tanıma ve Vision). Bu şirketler verileri yalnızca hizmeti sunmak için işler; IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süre boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez.</P>
+        <H>Diğer</H>
+        <Item icon="mic" label="İzinler" text="Mikrofon ve kamera yalnızca ilgili düğmeye bastığınızda kullanılır; arka planda dinleme yapılmaz. Konum, rehber veya reklam kimliği izni istenmez." />
+        <Item icon="lock" label="Güvenlik" text="Tüm bağlantılar şifrelidir (HTTPS). Hizmetlere erişim şifreleri uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır." />
+        <Item icon="user" label="Çocuklar" text="Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz." />
+        <Item icon="shieldCheck" label="Haklarınız (KVKK ve GDPR)" text="Qelixa’da size bağlanabilecek bir hesap veya içerik kaydı tutulmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için web sayfasındaki iletişim adresine yazın." />
         <Box title="Yapay Zekâ ile Çeviri" tone="red">
           {AI_NOTICE}
         </Box>
         <WebLink path="/privacy" label="Politikanın Web Sürümü" />
-        <T v="caption" weight="regular" color={t.c.muted} style={{ textAlign: 'center' }}>
+        <T v="small" color={t.c.muted} style={{ textAlign: 'center', fontSize: t.fs(13.5) }}>
           Son güncelleme: 4 Aralık 2026
         </T>
       </Body>
@@ -200,18 +197,17 @@ export function TermsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Kullanım Şartları" />
-      <Body>
+      <Body doc>
         <Box title="Yapay Zekâ ile Çeviri" tone="red">
           {`${AI_NOTICE} Çeviriler profesyonel tercümanın yerini tutmaz ve resmî belge olarak kullanılamaz.`}
         </Box>
-        <SCard icon="fileText" title="Şartlar">
-          <Item icon="sparkles" label="1. Hizmet" text="Qelixa Translate Pro; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Çeviriler yapay zekâ ile üretilir." />
-          <Item icon="shieldCheck" label="2. Kabul edilebilir kullanım" text="Uygulamayı yasa dışı içerik, nefret söylemi, taciz, dolandırıcılık veya başkalarının haklarını ihlal eden içerikler için kullanmayın. Hizmete otomatik toplu istek göndermeyin, istek sınırlarını aşmaya çalışmayın, hizmeti tersine mühendislikle kötüye kullanmayın. Uygunsuz veya hatalı bir çeviriyle karşılaşırsanız Bildir düğmesini kullanın." />
-          <Item icon="globe" label="3. Üçüncü taraf hizmetler" text="Çeviri ve sesli okuma Cloudflare, Render ve Microsoft hizmetlerine dayanır. Bu hizmetlerin ücretsiz kullanım sınırları dolduğunda veya hizmetler kesintiye uğradığında bazı özellikler geçici olarak çalışmayabilir; bu durumda sesli okuma telefonun sesiyle devam eder." />
-          <Item icon="user" label="4. İçeriğiniz" text="Çevirdiğiniz metinler size aittir. Metinler yalnızca hizmeti sunmak için işlenir ve saklanmaz (bkz. Gizlilik Politikası)." />
-          <Item icon="alert" label="5. Garanti reddi ve sorumluluk" text="Uygulama “olduğu gibi” sunulur. Çevirilerin doğruluğu, eksiksizliği veya belirli bir amaca uygunluğu garanti edilmez. Yasaların izin verdiği ölçüde, çevirilere dayanılarak verilen kararlardan doğan zararlardan geliştirici sorumlu tutulamaz." />
-          <Item icon="refresh" label="6. Değişiklikler ve iletişim" text="Bu şartlar güncellenebilir; güncel hâli uygulamada ve web sayfasında yayımlanır. Sorularınız için web sayfasındaki iletişim adresine yazabilirsiniz." />
-        </SCard>
+        <H>Şartlar</H>
+        <Item icon="sparkles" label="1. Hizmet" text="Qelixa Translate Pro; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Çeviriler yapay zekâ ile üretilir." />
+        <Item icon="shieldCheck" label="2. Kabul edilebilir kullanım" text="Uygulamayı yasa dışı içerik, nefret söylemi, taciz, dolandırıcılık veya başkalarının haklarını ihlal eden içerikler için kullanmayın. Hizmete otomatik toplu istek göndermeyin, istek sınırlarını aşmaya çalışmayın, hizmeti tersine mühendislikle kötüye kullanmayın. Uygunsuz veya hatalı bir çeviriyle karşılaşırsanız Bildir düğmesini kullanın." />
+        <Item icon="globe" label="3. Üçüncü taraf hizmetler" text="Çeviri ve sesli okuma Cloudflare, Render ve Microsoft hizmetlerine dayanır. Bu hizmetlerin ücretsiz kullanım sınırları dolduğunda veya hizmetler kesintiye uğradığında bazı özellikler geçici olarak çalışmayabilir; bu durumda sesli okuma telefonun sesiyle devam eder." />
+        <Item icon="user" label="4. İçeriğiniz" text="Çevirdiğiniz metinler size aittir. Metinler yalnızca hizmeti sunmak için işlenir ve saklanmaz (bkz. Gizlilik Politikası)." />
+        <Item icon="alert" label="5. Garanti reddi ve sorumluluk" text="Uygulama “olduğu gibi” sunulur. Çevirilerin doğruluğu, eksiksizliği veya belirli bir amaca uygunluğu garanti edilmez. Yasaların izin verdiği ölçüde, çevirilere dayanılarak verilen kararlardan doğan zararlardan geliştirici sorumlu tutulamaz." />
+        <Item icon="refresh" label="6. Değişiklikler ve iletişim" text="Bu şartlar güncellenebilir; güncel hâli uygulamada ve web sayfasında yayımlanır. Sorularınız için web sayfasındaki iletişim adresine yazabilirsiniz." />
         <WebLink path="/terms" label="Şartların Web Sürümü" />
       </Body>
     </View>

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Emblem, emblemComposition, HeroBackdrop, Signature, Wordmark } from '../components/Brand';
 import { PageHeader, useNavSpace } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
@@ -26,17 +25,12 @@ const SWATCHES: readonly AccentKey[] = ['graphite', 'silver', 'red', 'blue'];
 
 export function SettingsScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const app = useApp();
   const ui = useUI();
   const nav = useNavSpace();
   const gap = useCardGap();
   const { navigate, reset } = useRouter();
   const { settings, updateSettings } = app;
-  const heroH = insets.top + t.px(343);
-  const emb = emblemComposition('overlap');
-  const emblemW = t.px(104) * emb.widthInRadii;
 
   const stepFont = (d: -1 | 1) => {
     const i = SCALES.indexOf(settings.fontScale);
@@ -84,32 +78,8 @@ export function SettingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: nav.total }}>
-        {/* Brand header of reference 06 (always on the dark artwork backdrop). */}
-        <View style={{ height: heroH, backgroundColor: t.dark ? 'transparent' : '#05070A', overflow: 'hidden' }}>
-          <HeroBackdrop width={width} height={heroH} mapTop={insets.top + t.px(40)} />
-          {/* Globe of reference 06: centre (479,147) px, radius 104 px; seal overlapping the rim. */}
-          <Emblem
-            composition="overlap"
-            width={emblemW}
-            style={{ position: 'absolute', left: t.px(479) - (emblemW * emb.globe.cx) / 100, top: insets.top + t.px(147) - (emblemW / emb.aspect) * (emb.globe.cy / 100) }}
-          />
-          <View style={{ position: 'absolute', top: insets.top + t.px(222), left: 0, right: 0, alignItems: 'center' }}>
-            <Wordmark width={t.px(250)} />
-            <View style={{ marginTop: t.px(10) }}>
-              <Signature width={t.px(142)} lineWidth={t.px(71)} />
-            </View>
-          </View>
-          <View style={{ position: 'absolute', top: insets.top + t.px(26), left: t.px(38), right: t.px(37), flexDirection: 'row', alignItems: 'center', gap: t.px(30) }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={() => reset('home')} hitSlop={14} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Icon name="arrowLeft" size={t.px(44)} color="#F1F3F6" strokeWidth={1.8} />
-            </Pressable>
-            <T v="title" color="#F1F3F6" accessibilityRole="header" numberOfLines={1}>
-              Ayarlar
-            </T>
-          </View>
-        </View>
-
+      <PageHeader title="Ayarlar" onBack={() => reset('home')} />
+      <ScrollView contentContainerStyle={{ paddingTop: t.sp(8), paddingBottom: nav.total + t.sp(16) }}>
         <View style={{ gap }}>
           <SCard icon="languages" title="Çeviri">
             <SRow icon="globe" label="Varsayılan Diller" value={`${languageName(settings.defaultSource)} → ${languageName(settings.defaultTarget)}`} chevron onPress={() => void pickDefaults()} />
@@ -145,9 +115,9 @@ export function SettingsScreen() {
               icon="fontSize"
               label="Yazı Boyutu"
               right={
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(4) }}>
                   <SStepBtn text="A−" label="Yazıyı küçült" onPress={() => stepFont(-1)} disabled={scaleIndex <= 0} />
-                  <T v="small" accessibilityLiveRegion="polite" accessibilityLabel={`Yazı boyutu yüzde ${settings.fontScale}`} style={{ width: t.px(118), textAlign: 'center', fontSize: t.fs(12) }}>
+                  <T v="small" accessibilityLiveRegion="polite" accessibilityLabel={`Yazı boyutu yüzde ${settings.fontScale}`} style={{ minWidth: t.sp(48), textAlign: 'center', fontSize: t.fs(14) }}>
                     %{settings.fontScale}
                   </T>
                   <SStepBtn text="A+" label="Yazıyı büyüt" onPress={() => stepFont(1)} disabled={scaleIndex >= SCALES.length - 1} />

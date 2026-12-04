@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageHeader } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
-import { Chip, EmptyState, GlowButton, IconButton, Input, SearchField, SecondaryButton, T } from '../components/ui';
+import { Empty } from '../components/tools/Clean';
+import { Chip, IconButton, Input, PrimaryButton, SearchField, SecondaryButton, T } from '../components/ui';
 import { pickTextFile } from '../lib/files';
 import { csvToGlossary, glossaryToCsv, parseCsv, type GlossaryCategory, type GlossaryEntry } from '../lib/glossary';
 import { isSupported, languageName, shortCode } from '../lib/languages';
@@ -73,21 +74,17 @@ export function GlossaryScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Sözlük" right={<IconButton icon="plus" label="Terim ekle" variant="ghost" color={t.c.text} iconSize={t.sp(20)} onPress={() => edit()} />} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(10), gap: t.sp(14), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
-        <SearchField value={query} onChangeText={setQuery} placeholder="Sözlükte ara" label="Sözlükte ara" />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(12), gap: t.sp(16), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
+        <SearchField value={query} onChangeText={setQuery} placeholder="Sözlükte ara" label="Sözlükte ara" style={{ minHeight: t.sp(48), borderRadius: t.sp(14), borderWidth: 0 }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="tablist">
           {FILTERS.map((f) => (
             <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
           ))}
         </View>
 
-        <View style={[styles.listPanel, { borderColor: t.dark ? 'rgba(40,117,184,0.45)' : t.c.borderStrong, backgroundColor: t.c.panel }]}>
+        <View style={[styles.listPanel, { borderRadius: t.sp(16), backgroundColor: t.c.panel }]}>
           {items.length === 0 ? (
-            <EmptyState
-              icon="bookOpen"
-              title={app.glossary.length ? 'Eşleşen terim yok' : 'Sözlüğünüz boş'}
-              text={app.glossary.length ? 'Başka bir kelime veya tür deneyin.' : 'Eklediğiniz terimler çevirilerde sizin karşılığınızla yazılır.'}
-            />
+            <Empty icon="bookOpen" text={app.glossary.length ? 'Eşleşen terim yok.' : 'Eklediğiniz terimler çevirilerde sizin karşılığınızla yazılır.'} />
           ) : (
             items.map((g, i) => (
               <Pressable
@@ -97,22 +94,19 @@ export function GlossaryScreen() {
                 onPress={() => edit(g)}
                 style={({ pressed }) => [
                   styles.entry,
-                  { borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderColor: t.c.borderStrong, opacity: pressed ? 0.7 : 1 },
+                  { minHeight: t.sp(56), paddingHorizontal: t.sp(16), paddingVertical: t.sp(12), gap: t.sp(12), borderTopWidth: i === 0 ? 0 : t.m.hair, borderColor: t.c.border, backgroundColor: pressed ? t.c.panelHi : 'transparent' },
                 ]}
               >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <T v="bodyStrong" numberOfLines={2}>
-                    {g.sourceTerm}
-                  </T>
-                  <T v="body" numberOfLines={2}>
-                    {g.targetTerm}
+                <View style={{ flex: 1, gap: t.sp(3) }}>
+                  <T v="body" numberOfLines={2} style={{ fontSize: t.fs(16) }}>
+                    {g.sourceTerm} → {g.targetTerm}
                   </T>
                   <T v="caption" color={t.c.muted} weight="regular" numberOfLines={1}>
                     {shortCode(g.sourceLang)}–{shortCode(g.targetLang)} · {FILTERS.find((f) => f.key === g.category)?.label ?? ''}
                     {g.note ? ` · ${g.note}` : ''}
                   </T>
                 </View>
-                <Icon name="pencil" size={t.sp(15)} color={t.c.muted} />
+                <Icon name="chevronRight" size={t.sp(18)} color={t.c.faint} />
               </Pressable>
             ))
           )}
@@ -122,8 +116,8 @@ export function GlossaryScreen() {
           <SecondaryButton text="İçe Aktar" icon="upload" onPress={importCsv} style={{ flex: 1 }} />
           <SecondaryButton text="Dışa Aktar" icon="share" onPress={exportCsv} disabled={app.glossary.length === 0} style={{ flex: 1 }} />
         </View>
-        <T v="caption" weight="regular" color={t.c.muted}>
-          Terimleri bir .csv dosyasından ekleyebilir veya sözlüğünüzü .csv dosyası olarak paylaşabilirsiniz. Her satır: terim, karşılığı, kaynak dil, hedef dil, tür, not.
+        <T v="small" color={t.c.muted} style={{ paddingHorizontal: t.sp(4) }}>
+          .csv satırı: terim, karşılığı, kaynak dil, hedef dil, tür, not.
         </T>
       </ScrollView>
     </View>
@@ -179,7 +173,7 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
         }}
         placeholder={placeholder}
         accessibilityLabel={label}
-        style={[styles.field, { minHeight: t.sp(40), borderWidth: t.m.hair, borderRadius: t.radius.md, paddingHorizontal: t.sp(11), borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}
+        style={[styles.field, { minHeight: t.sp(52), borderRadius: t.sp(14), paddingHorizontal: t.sp(16), fontSize: t.fs(16), backgroundColor: t.c.panel }]}
       />
     </View>
   );
@@ -192,7 +186,7 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
         const c = await ui.pickLanguage({ title: label, selected: code });
         if (c) set(c);
       }}
-      style={[styles.field, { flex: 1, minHeight: t.sp(36), borderWidth: t.m.hair, borderRadius: t.radius.md, paddingHorizontal: t.sp(11), flexDirection: 'row', alignItems: 'center', borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}
+      style={({ pressed }) => [styles.field, { flex: 1, minHeight: t.sp(52), borderRadius: t.sp(14), paddingHorizontal: t.sp(16), flexDirection: 'row', alignItems: 'center', backgroundColor: pressed ? t.c.panelHi : t.c.panel }]}
     >
       <T v="label" style={{ flex: 1 }} numberOfLines={1}>
         {languageName(code)}
@@ -203,17 +197,17 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
 
   return (
     <View style={{ flex: 1, backgroundColor: t.c.bg, paddingTop: insets.top + 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.px(30), gap: t.sp(8), minHeight: t.sp(44) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.sp(8), gap: t.sp(8), minHeight: t.sp(56) }}>
         <IconButton icon="x" label="Kapat" variant="ghost" color={t.c.text} onPress={onClose} />
         <T v="title" style={{ flex: 1 }} numberOfLines={1} accessibilityRole="header">
           {entry ? 'Terimi Düzenle' : 'Yeni Terim'}
         </T>
         {entry ? <IconButton icon="trash" label="Terimi sil" variant="ghost" onPress={remove} color={t.c.danger} /> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Kaydet" onPress={save} hitSlop={10} style={({ pressed }) => ({ paddingHorizontal: t.sp(12), height: t.sp(30), borderRadius: 999, borderWidth: 1.2, borderColor: t.c.accent, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <T v="label" weight="semibold">Kaydet</T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Kaydet" onPress={save} hitSlop={10} style={({ pressed }) => ({ paddingHorizontal: t.sp(14), height: t.sp(36), borderRadius: 999, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <T v="label" weight="semibold" color={t.c.accent}>Kaydet</T>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(6), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: t.sp(16), paddingTop: t.sp(8), gap: t.sp(16), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
         {field('Terim', sourceTerm, setSourceTerm, '')}
         {field('Karşılığı', targetTerm, setTargetTerm, '')}
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -234,14 +228,14 @@ function GlossaryEditor({ entry, onClose }: { entry?: GlossaryEntry; onClose: ()
         <T v="caption" weight="regular" color={t.c.muted}>
           Tür, listeyi süzmenize yarar; çeviriyi etkilemez.
         </T>
-        <GlowButton label="Kaydet" text="Kaydet" icon="check" onPress={save} style={{ alignSelf: 'center' }} />
+        <PrimaryButton text="Kaydet" icon="check" onPress={save} style={{ minHeight: t.sp(48), borderRadius: t.sp(14) }} />
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  listPanel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, minHeight: 196, overflow: 'hidden' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9 },
+  listPanel: { overflow: 'hidden' },
+  entry: { flexDirection: 'row', alignItems: 'center' },
   field: {},
 });
