@@ -1,81 +1,118 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { memo, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageHeader } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
-import { EmptyState, IconButton, T } from '../components/ui';
-import { shortCode } from '../lib/languages';
-import { formatDate, type HistoryItem } from '../lib/storage';
+import { OptionSheet } from '../components/tools/OptionSheet';
+import { EmptyState, IconButton, SearchField, T } from '../components/ui';
+import { languageName, shortCode } from '../lib/languages';
+import type { HistoryItem } from '../lib/storage';
 import { useRouter } from '../navigation/router';
 import { useApp } from '../state/AppState';
 import { useTheme } from '../theme/theme';
 
+const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const MONTHS_LONG = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "14:05" today, "Dün 14:05", "4 Ara 14:05" this year, "4 Ara 2025" before. */
+function when(ts: number): string {
+  const d = new Date(ts);
+  const now = new Date();
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (diff === 0) return time;
+  if (diff === 1) return `Dün ${time}`;
+  if (d.getFullYear() === now.getFullYear()) return `${d.getDate()} ${MONTHS[d.getMonth()]} ${time}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function whenLong(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const firstLine = (s: string) => s.trim().split('\n')[0] ?? '';
+
 function useFiltered(items: HistoryItem[], query: string) {
+  const q = useDeferredValue(query);
   return useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr-TR');
-    if (!q) return items;
-    return items.filter(
-      (i) => i.source.toLocaleLowerCase('tr-TR').includes(q) || i.translated.toLocaleLowerCase('tr-TR').includes(q),
-    );
-  }, [items, query]);
+    const k = q.trim().toLocaleLowerCase('tr-TR');
+    if (!k) return items;
+    return items.filter((i) => i.source.toLocaleLowerCase('tr-TR').includes(k) || i.translated.toLocaleLowerCase('tr-TR').includes(k));
+  }, [items, q]);
 }
 
-function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  const t = useTheme();
-  return (
-    <View style={[styles.search, { borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-      <Icon name="search" size={19} color={t.c.muted} />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={t.c.faint}
-        autoFocus
-        style={{ flex: 1, color: t.c.text, fontSize: t.fs(15), paddingVertical: 11 }}
-        accessibilityLabel={placeholder}
-      />
-      {value ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => onChange('')} hitSlop={8}>
-          <Icon name="x" size={18} color={t.c.muted} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-function ItemCard({ item, trailing, onPress, onLongPress }: { item: HistoryItem; trailing: ReactNode; onPress: () => void; onLongPress?: () => void }) {
+/** One row of the History / Saved reference: languages · first source line · time, translation below, chevron or star. */
+const EntryRow = memo(function EntryRow({
+  item,
+  trailing,
+  onOpen,
+  onMore,
+}: {
+  item: HistoryItem;
+  trailing: ReactNode;
+  onOpen: (item: HistoryItem) => void;
+  onMore: (item: HistoryItem) => void;
+}) {
   const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.source} → ${item.translated}`}
-      accessibilityHint="Çeviricide açar"
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={({ pressed }) => [styles.card, { borderColor: t.c.borderStrong, backgroundColor: t.c.panel, opacity: pressed ? 0.75 : 1 }]}
+      accessibilityLabel={`${firstLine(item.source)}. Çeviri: ${firstLine(item.translated)}. ${languageName(item.sourceLang)}, ${languageName(item.targetLang)}. ${whenLong(item.createdAt)}`}
+      accessibilityHint="Ana sayfada açar. Seçenekler için basılı tutun."
+      accessibilityActions={[{ name: 'longpress', label: 'Seçenekler' }]}
+      onAccessibilityAction={() => onMore(item)}
+      onPress={() => onOpen(item)}
+      onLongPress={() => onMore(item)}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.sp(8),
+        minHeight: t.sp(53),
+        paddingLeft: t.sp(12),
+        paddingRight: t.sp(6),
+        paddingVertical: t.sp(8),
+        borderRadius: t.sp(12),
+        borderWidth: t.m.hair,
+        borderColor: t.c.borderStrong,
+        backgroundColor: t.dark ? '#070D12' : t.c.panel,
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
-      <View style={{ flex: 1, gap: 4 }}>
-        <T v="caption" color={t.c.muted}>
-          {shortCode(item.sourceLang)} → {shortCode(item.targetLang)} · {formatDate(item.createdAt)}
-        </T>
-        <T v="small" color={t.c.silver} numberOfLines={1}>
-          {item.source}
-        </T>
-        <T v="bodyStrong" numberOfLines={2}>
-          {item.translated}
+      <View style={{ flex: 1, minWidth: 0, gap: t.sp(2) }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.sp(6) }}>
+          <T v="caption" color={t.c.muted}>
+            {shortCode(item.sourceLang)}
+          </T>
+          <Icon name="chevronRight" size={t.sp(10)} color={t.c.faint} />
+          <T v="caption" color={t.c.muted}>
+            {shortCode(item.targetLang)}
+          </T>
+          <T v="small" color={t.c.silver} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            {firstLine(item.source)}
+          </T>
+          <T v="caption" weight="regular" color={t.c.faint}>
+            {when(item.createdAt)}
+          </T>
+        </View>
+        <T v="body" numberOfLines={1}>
+          {firstLine(item.translated)}
         </T>
       </View>
       {trailing}
     </Pressable>
   );
-}
+});
 
-function useOpenInTranslator() {
-  const { setDraft } = useApp();
+function useEntryActions() {
+  const app = useApp();
+  const ui = useUI();
   const { reset } = useRouter();
-  return (item: HistoryItem) => {
-    setDraft({
+  const open = (item: HistoryItem) => {
+    app.setDraft({
       sourceLang: item.sourceLang,
       targetLang: item.targetLang,
       text: item.source,
@@ -86,14 +123,61 @@ function useOpenInTranslator() {
     });
     reset('home');
   };
+  const remove = async (item: HistoryItem) => {
+    const ok = await ui.confirm({ title: 'Kayıt silinsin mi?', message: firstLine(item.source).slice(0, 120), confirmText: 'Sil', destructive: true });
+    if (ok) {
+      app.removeHistory(item.id);
+      ui.toast('Kayıt silindi.');
+    }
+  };
+  const more = (item: HistoryItem) =>
+    ui.present(
+      <OptionSheet
+        title="Kayıt"
+        onClose={() => ui.present(null)}
+        options={[
+          { key: 'open', icon: 'house', label: 'Ana Sayfada Aç', onPress: () => open(item) },
+          {
+            key: 'fav',
+            icon: 'star',
+            label: item.favorite ? 'Kaydedilenlerden Çıkar' : 'Kaydet',
+            onPress: () => {
+              const fav = app.toggleFavorite(item.id);
+              ui.toast(fav ? 'Kaydedilenlere eklendi.' : 'Kaydedilenlerden çıkarıldı.');
+            },
+          },
+          { key: 'delete', icon: 'trash', label: 'Sil', danger: true, onPress: () => void remove(item) },
+        ]}
+      />,
+    );
+  return { open, more };
+}
+
+function ListBody({ items, empty, trailing, query }: { items: HistoryItem[]; empty: ReactNode; trailing: (item: HistoryItem) => ReactNode; query: boolean }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { open, more } = useEntryActions();
+  return (
+    <FlatList
+      data={items}
+      keyExtractor={(i) => i.id}
+      renderItem={({ item }) => <EntryRow item={item} onOpen={open} onMore={more} trailing={trailing(item)} />}
+      ListEmptyComponent={<>{empty}</>}
+      contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(6), paddingBottom: insets.bottom + t.sp(20), gap: t.sp(7) }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      initialNumToRender={14}
+      windowSize={9}
+      removeClippedSubviews
+      extraData={query}
+    />
+  );
 }
 
 export function HistoryScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const app = useApp();
   const ui = useUI();
-  const open = useOpenInTranslator();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const items = useFiltered(app.history, query);
@@ -101,20 +185,23 @@ export function HistoryScreen() {
   const clearAll = async () => {
     const ok = await ui.confirm({
       title: 'Geçmiş temizlensin mi?',
-      message: 'Bu cihazdaki çeviri geçmişi silinecek. Kaydedilenler (yıldızlılar) korunur.',
+      message: 'Bu telefondaki çeviri geçmişi silinir. Kaydedilenler korunur.',
       confirmText: 'Temizle',
       destructive: true,
     });
     if (ok) {
       app.clearHistory(true);
-      ui.toast('Geçmiş temizlendi');
+      ui.toast('Geçmiş temizlendi.');
     }
   };
 
-  const remove = async (item: HistoryItem) => {
-    const ok = await ui.confirm({ title: 'Kayıt silinsin mi?', message: item.source.slice(0, 120), confirmText: 'Sil', destructive: true });
-    if (ok) app.removeHistory(item.id);
-  };
+  const empty = query.trim() ? (
+    <EmptyState icon="search" title="Sonuç bulunamadı" text="Başka bir kelimeyle aramayı deneyin." />
+  ) : !app.settings.saveHistory && app.history.length === 0 ? (
+    <EmptyState icon="history" title="Geçmiş kaydı kapalı" text="Çevirilerinizin burada görünmesi için Ayarlar’dan geçmiş kaydını açın." />
+  ) : (
+    <EmptyState icon="history" title="Henüz geçmiş yok" text="Yaptığınız çeviriler burada görünür ve yalnızca bu telefonda saklanır." />
+  );
 
   return (
     <View style={{ flex: 1 }}>
@@ -122,96 +209,89 @@ export function HistoryScreen() {
         title="Geçmiş"
         right={
           <>
-            <IconButton icon="search" label="Geçmişte ara" variant="ghost" active={searching} onPress={() => { setSearching((v) => !v); setQuery(''); }} />
-            <IconButton icon="trash" label="Geçmişi temizle" variant="ghost" disabled={!app.history.some((h) => !h.favorite)} onPress={clearAll} />
+            <IconButton
+              icon="search"
+              label={searching ? 'Aramayı kapat' : 'Geçmişte ara'}
+              variant="ghost"
+              color={t.c.text}
+              iconSize={t.sp(19)}
+              active={searching}
+              onPress={() => {
+                setSearching((v) => !v);
+                setQuery('');
+              }}
+            />
+            <IconButton icon="trash" label="Geçmişi temizle" variant="ghost" color={t.c.text} iconSize={t.sp(18)} disabled={!app.history.some((h) => !h.favorite)} onPress={clearAll} />
           </>
         }
       />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 10, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        {searching ? <SearchBox value={query} onChange={setQuery} placeholder="Geçmişte ara" /> : null}
-        {items.length === 0 ? (
-          <EmptyState
-            icon="history"
-            title={query ? 'Eşleşen kayıt yok' : 'Henüz geçmiş yok'}
-            text={query ? 'Farklı bir kelime deneyin.' : 'Yaptığınız çeviriler yalnızca bu cihazda saklanır.'}
-          />
-        ) : (
-          items.map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              onPress={() => open(item)}
-              onLongPress={() => remove(item)}
-              trailing={<Icon name="chevronRight" size={20} color={t.c.muted} />}
-            />
-          ))
-        )}
-        {items.length > 0 ? (
-          <T v="caption" color={t.c.faint} style={{ textAlign: 'center', marginTop: 4, fontWeight: '400' }}>
-            Silmek için kayda basılı tutun.
-          </T>
-        ) : null}
-      </ScrollView>
+      {searching ? <SearchField value={query} onChangeText={setQuery} placeholder="Geçmişte ara…" label="Geçmişte ara" autoFocus style={{ marginHorizontal: t.px(37), marginBottom: t.sp(6) }} /> : null}
+      {items.length > 0 ? (
+        <T v="caption" weight="regular" color={t.c.faint} style={{ paddingHorizontal: t.px(37), paddingBottom: t.sp(2) }}>
+          Kaydetmek veya silmek için kayda basılı tutun.
+        </T>
+      ) : null}
+      <ListBody items={items} empty={empty} query={!!query} trailing={() => <Icon name="chevronRight" size={t.sp(24)} color={t.c.text} />} />
     </View>
   );
 }
 
 export function SavedScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const app = useApp();
   const ui = useUI();
-  const open = useOpenInTranslator();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const favorites = useMemo(() => app.history.filter((h) => h.favorite), [app.history]);
   const items = useFiltered(favorites, query);
+
+  const empty = query.trim() ? (
+    <EmptyState icon="search" title="Sonuç bulunamadı" text="Başka bir kelimeyle aramayı deneyin." />
+  ) : (
+    <EmptyState icon="star" title="Henüz kaydedilen yok" text="Bir çeviriyi buraya eklemek için çeviri sonucundaki yıldıza dokunun." />
+  );
 
   return (
     <View style={{ flex: 1 }}>
       <PageHeader
         title="Kaydedilenler"
         right={
-          <IconButton icon="search" label="Kaydedilenlerde ara" variant="ghost" active={searching} onPress={() => { setSearching((v) => !v); setQuery(''); }} />
+          <IconButton
+            icon="search"
+            label={searching ? 'Aramayı kapat' : 'Kaydedilenlerde ara'}
+            variant="ghost"
+            color={t.c.text}
+            iconSize={t.sp(19)}
+            active={searching}
+            onPress={() => {
+              setSearching((v) => !v);
+              setQuery('');
+            }}
+          />
         }
       />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 10, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        {searching ? <SearchBox value={query} onChange={setQuery} placeholder="Kaydedilenlerde ara" /> : null}
-        {items.length === 0 ? (
-          <EmptyState
-            icon="star"
-            title={query ? 'Eşleşen kayıt yok' : 'Henüz kaydedilen yok'}
-            text={query ? 'Farklı bir kelime deneyin.' : 'Çeviri sonucundaki yıldıza dokunarak sık kullandıklarınızı burada toplayın.'}
-          />
-        ) : (
-          items.map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              onPress={() => open(item)}
-              trailing={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Kaydedilenlerden çıkar"
-                  hitSlop={10}
-                  onPress={() => {
-                    app.toggleFavorite(item.id);
-                    ui.toast('Kaydedilenlerden çıkarıldı');
-                  }}
-                  style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Icon name="star" size={21} color={t.c.accent} fill={t.c.accent} />
-                </Pressable>
-              }
-            />
-          ))
+      {searching ? (
+        <SearchField value={query} onChangeText={setQuery} placeholder="Kaydedilenlerde ara…" label="Kaydedilenlerde ara" autoFocus style={{ marginHorizontal: t.px(37), marginBottom: t.sp(6) }} />
+      ) : null}
+      <ListBody
+        items={items}
+        empty={empty}
+        query={!!query}
+        trailing={(item) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kaydedilenlerden çıkar"
+            hitSlop={10}
+            onPress={() => {
+              app.toggleFavorite(item.id);
+              ui.toast('Kaydedilenlerden çıkarıldı.');
+            }}
+            style={{ width: t.sp(30), height: t.sp(30), alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icon name="star" size={t.sp(21)} color={t.c.text} />
+          </Pressable>
         )}
-      </ScrollView>
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14 },
-  card: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
-});

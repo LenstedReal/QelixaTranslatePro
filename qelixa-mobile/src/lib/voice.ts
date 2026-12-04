@@ -24,11 +24,11 @@ export function sttErrorMessage(code: string): string | null {
     case 'not-allowed':
       return 'Mikrofon izni verilmedi. Sesle yazmak için izin vermeniz gerekiyor.';
     case 'service-not-allowed':
-      return 'Konuşma tanıma servisi kapalı. Telefonun ses/Google ayarlarını kontrol edin.';
+      return 'Konuşma tanıma kapalı. Telefonunuzun ses ve Google ayarlarını kontrol edin.';
     case 'language-not-supported':
-      return 'Bu dil için konuşma tanıma cihazınızda desteklenmiyor.';
+      return 'Telefonunuz bu dilde konuşma tanımayı desteklemiyor.';
     case 'network':
-      return 'Konuşma tanıma için internet bağlantısı gerekli.';
+      return 'Konuşma tanıma için internet bağlantısı gerekiyor.';
     case 'no-speech':
     case 'speech-timeout':
     case 'nomatch':
@@ -38,11 +38,11 @@ export function sttErrorMessage(code: string): string | null {
     case 'busy':
       return 'Konuşma tanıma meşgul. Birkaç saniye sonra tekrar deneyin.';
     case 'interrupted':
-      return 'Dinleme kesildi (arama veya başka bir ses nedeniyle).';
+      return 'Dinleme bir arama veya başka bir ses nedeniyle kesildi.';
     case 'too-many-requests':
       return 'Çok sık deneme yapıldı. Biraz bekleyip tekrar deneyin.';
     default:
-      return 'Konuşma tanıma başarısız oldu. Tekrar deneyin.';
+      return 'Konuşma tanınamadı. Tekrar deneyin.';
   }
 }
 

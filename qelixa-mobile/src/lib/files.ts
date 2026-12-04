@@ -20,15 +20,15 @@ export async function pickTextFile(opts: { types: string[]; maxBytes: number; ac
   if (res.canceled) return { ok: false, cancelled: true, message: '' };
   const asset = res.assets[0];
   if (!asset) return { ok: false, message: 'Dosya seçilmedi.' };
-  if (!opts.accept(asset.name)) return { ok: false, message: `Desteklenen biçimler: ${opts.acceptLabel}` };
+  if (!opts.accept(asset.name)) return { ok: false, message: `Bu dosya türü desteklenmiyor. ${opts.acceptLabel} seçebilirsiniz.` };
   if (typeof asset.size === 'number' && asset.size > opts.maxBytes) {
-    return { ok: false, message: `Dosya çok büyük (en fazla ${Math.round(opts.maxBytes / 1024)} KB).` };
+    return { ok: false, message: `Dosya çok büyük. En fazla ${opts.maxBytes >= 1024 * 1024 ? `${Math.round(opts.maxBytes / (1024 * 1024))} MB` : `${Math.round(opts.maxBytes / 1024)} KB`} olabilir.` };
   }
   try {
     const text = await new File(asset.uri).text();
     if (text.length > opts.maxBytes * 1.1) return { ok: false, message: 'Dosya çok büyük.' };
     return { ok: true, file: { name: asset.name, size: asset.size ?? text.length, text } };
   } catch {
-    return { ok: false, message: 'Dosya okunamadı. Metin (UTF-8) dosyası olduğundan emin olun.' };
+    return { ok: false, message: 'Dosya okunamadı. Düz metin dosyası olduğundan emin olun.' };
   }
 }

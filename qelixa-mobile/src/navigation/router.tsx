@@ -89,6 +89,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     }),
     [stack, navigate, open, reset, back],
   );
+  // Development-only hook for the automated screen tests (Metro strips it from release builds).
+  if (process.env.NODE_ENV !== 'production') {
+    (globalThis as { __qxNav?: Pick<RouterValue, 'navigate' | 'open' | 'reset' | 'back'> }).__qxNav = { navigate, open, reset, back };
+  }
   return <RouterCtx.Provider value={value}>{children}</RouterCtx.Provider>;
 }
 

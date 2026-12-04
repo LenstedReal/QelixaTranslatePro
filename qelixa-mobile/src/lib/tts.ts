@@ -285,11 +285,11 @@ export function clearAudioCache(): void {
 }
 
 export const FALLBACK_MESSAGES: Record<string, string> = {
-  NOT_CONFIGURED: 'Microsoft sesi sunucuda açık değil; telefonun sesi kullanılıyor.',
-  QUOTA_EXCEEDED: 'Aylık ücretsiz Microsoft ses kotası doldu; telefonun sesi kullanılıyor.',
-  NETWORK_ERROR: 'İnternet yok; telefonun sesi kullanılıyor.',
-  TIMEOUT: 'Microsoft sesi gecikti; telefonun sesi kullanılıyor.',
-  PLAYBACK: 'Ses dosyası çalınamadı; telefonun sesi kullanılıyor.',
+  NOT_CONFIGURED: 'Doğal ses şu anda kullanılamıyor; telefonun sesiyle okunuyor.',
+  QUOTA_EXCEEDED: 'Doğal ses sınırına ulaşıldı; telefonun sesiyle okunuyor.',
+  NETWORK_ERROR: 'İnternet bağlantısı yok; telefonun sesiyle okunuyor.',
+  TIMEOUT: 'Doğal ses gecikti; telefonun sesiyle okunuyor.',
+  PLAYBACK: 'Ses oynatılamadı; telefonun sesiyle okunuyor.',
   NO_DEVICE_VOICE: 'Telefonunuzda bu dil için ses paketi yok. Telefon ayarları › Metin okuma bölümünden indirebilirsiniz.',
-  DEFAULT: 'Microsoft sesine ulaşılamadı; telefonun sesi kullanılıyor.',
+  DEFAULT: 'Doğal sese ulaşılamadı; telefonun sesiyle okunuyor.',
 };

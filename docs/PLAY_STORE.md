@@ -1,6 +1,6 @@
 # Google Play hazırlığı
 
-Bu dosya, Play Console'da sorulanlara uygulamanın gerçek davranışına göre hazır cevaplar verir. Hukuki danışmanlık değildir; yayın öncesi kendi durumunla karşılaştır.
+Bu dosya, Play Console'da sorulanlara uygulamanın gerçek davranışına göre hazır cevaplar verir. Hukuki danışmanlık değildir; yayından önce kendi durumunuzla karşılaştırın.
 
 ## Bağlantılar (Worker yayınlar)
 - Gizlilik politikası URL: `https://qelixa-api.<hesabın>.workers.dev/privacy`
@@ -55,4 +55,4 @@ Qelixa Translate Pro ile yazdığınız, söylediğiniz veya fotoğrafını çek
 Çeviriler yapay zekâ ile yapılır ve hata içerebilir; önemli metinleri bir uzmana doğrulatın.
 
 ## Yayın dosyası
-Play yeni uygulamalarda **AAB** ister: Actions › "Play imza anahtarı oluştur" (bir kez) → secret'ları ekle → Android APK iş akışı `qelixa-translate-pro.aab` üretir (Artifacts › qelixa-android).
+Play yeni uygulamalarda **AAB** ister: Actions › "Play imza anahtarı oluştur" (bir kez) → secret'ları ekleyin → Android APK iş akışı `qelixa-translate-pro.aab` üretir (Artifacts › qelixa-android).

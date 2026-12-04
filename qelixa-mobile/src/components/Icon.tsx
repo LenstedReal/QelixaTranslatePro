@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
-import { ICONS, type IconName } from './iconData';
+import { ICONS, type IconName, type IconShape } from './iconData';
 
 export type { IconName };
 
@@ -12,9 +12,12 @@ interface Props {
   fill?: string;
 }
 
-/** Lucide line icons drawn with react-native-svg (one consistent stroke family, as the UI kit asks). */
-export const Icon = memo(function Icon({ name, size = 22, color, strokeWidth = 1.8, fill = 'none' }: Props) {
-  const shapes = ICONS[name];
+/**
+ * Lucide line icons drawn with react-native-svg (one consistent stroke family, as the UI kit asks).
+ * Default stroke 1.7 on the 24-unit grid matches the line weight of the reference screens.
+ */
+export const Icon = memo(function Icon({ name, size = 20, color, strokeWidth = 1.7, fill = 'none' }: Props) {
+  const shapes: readonly IconShape[] = ICONS[name];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {shapes.map(([tag, raw], i) => {

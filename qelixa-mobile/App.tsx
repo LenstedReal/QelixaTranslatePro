@@ -2,7 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomNav } from './src/components/chrome';
 import { Drawer } from './src/components/Drawer';
@@ -50,15 +50,25 @@ export default function App() {
   );
 }
 
+/** Ground colour shared by the native splash, the opening screen and the dark theme. */
+const GROUND = '#05070A';
+
 function Themed() {
   const { ready, settings } = useApp();
-  if (!ready) return <View style={{ flex: 1, backgroundColor: '#080A0E' }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: GROUND }} />;
   return (
     <ThemeProvider mode={settings.theme} accent={settings.accent} fontScale={settings.fontScale}>
       <RouterProvider>
-        <UIProvider drawer={(open, close) => <Drawer open={open} onClose={close} />}>
-          <Root />
-        </UIProvider>
+        {/*
+          Android is edge-to-edge: the window no longer resizes for the keyboard, so the whole app
+          (screens, sheets, dialogs) gets a bottom padding equal to the keyboard height here — once,
+          for every screen. Screens must NOT add their own KeyboardAvoidingView.
+        */}
+        <KeyboardAvoidingView style={styles.root} behavior="padding">
+          <UIProvider drawer={(open, close) => <Drawer open={open} onClose={close} />}>
+            <Root />
+          </UIProvider>
+        </KeyboardAvoidingView>
       </RouterProvider>
     </ThemeProvider>
   );

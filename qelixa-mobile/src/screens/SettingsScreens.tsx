@@ -1,25 +1,28 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Emblem, HeroBackdrop, Signature, Wordmark } from '../components/Brand';
-import { NAV_HEIGHT, PageHeader } from '../components/chrome';
+import { Emblem, emblemComposition, HeroBackdrop, Signature, Wordmark } from '../components/Brand';
+import { PageHeader, useNavSpace } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
-import { Badge, Chip, Row, Section, Segmented, SecondaryButton, T, Toggle } from '../components/ui';
+import { SCard, SRadio, SRow, SSeg, SStepBtn, SwitchRow, useCardGap } from '../components/settings/kit';
+import { Badge, Input, Row, Section, SecondaryButton, T } from '../components/ui';
 import { useSpeaker } from '../hooks/useVoice';
 import { checkHealth, type HealthResult } from '../lib/api';
 import { languageName, MODEL_ID } from '../lib/languages';
 import type { AccentKey, FontScale, ThemeMode } from '../lib/storage';
 import { openAppSettings } from '../lib/stt';
-import type { SpeechRate, TtsEngine, VoiceGender } from '../lib/voice';
-import type { IconName } from '../components/Icon';
+import type { SpeechRate, VoiceGender } from '../lib/voice';
 import { normalizeApiUrl } from '../lib/validation';
 import { useRouter } from '../navigation/router';
 import { useApp } from '../state/AppState';
 import { ACCENTS, useTheme } from '../theme/theme';
 
+/** App version shown in Ayarlar › Hakkında (same value as app.json "version"). */
 export const APP_VERSION = '1.0.0';
 const SCALES: readonly FontScale[] = [90, 100, 115, 130];
+/** Swatch order of reference 06: graphite · silver · red · blue. */
+const SWATCHES: readonly AccentKey[] = ['graphite', 'silver', 'red', 'blue'];
 
 export function SettingsScreen() {
   const t = useTheme();
@@ -27,10 +30,13 @@ export function SettingsScreen() {
   const { width } = useWindowDimensions();
   const app = useApp();
   const ui = useUI();
+  const nav = useNavSpace();
+  const gap = useCardGap();
   const { navigate, reset } = useRouter();
   const { settings, updateSettings } = app;
-  const W = Math.min(width, 560);
-  const heroH = Math.round(W * 0.47);
+  const heroH = insets.top + t.px(343);
+  const emb = emblemComposition('overlap');
+  const emblemW = t.px(104) * emb.widthInRadii;
 
   const stepFont = (d: -1 | 1) => {
     const i = SCALES.indexOf(settings.fontScale);
@@ -39,286 +45,272 @@ export function SettingsScreen() {
   };
 
   const pickDefaults = async () => {
-    const s = await ui.pickLanguage({ title: 'Varsayılan kaynak dil', selected: settings.defaultSource, includeAuto: true });
+    const s = await ui.pickLanguage({ title: 'Varsayılan Kaynak Dil', selected: settings.defaultSource, includeAuto: true });
     if (!s) return;
-    const tg = await ui.pickLanguage({ title: 'Varsayılan hedef dil', selected: settings.defaultTarget });
+    const tg = await ui.pickLanguage({ title: 'Varsayılan Hedef Dil', selected: settings.defaultTarget });
     if (!tg) return;
     updateSettings({ defaultSource: s, defaultTarget: tg });
     app.setDraft({ sourceLang: s, targetLang: tg });
-    ui.toast('Varsayılan diller kaydedildi');
+    ui.toast('Varsayılan diller kaydedildi.');
   };
-
-  const speaker = useSpeaker();
-  const voiceHint = !app.apiUrl
-    ? 'Sunucu ayarlanmadı; telefonun sesi kullanılır'
-    : app.server?.features?.speak
-      ? 'Microsoft Edge neural sesleri (ücretsiz)'
-      : app.server
-        ? 'Sunucuda kapalı; telefonun sesi kullanılır'
-        : 'Sunucu kontrol ediliyor…';
 
   const wipe = async () => {
     const ok = await ui.confirm({
       title: 'Tüm verileriniz silinsin mi?',
-      message: 'Bu telefondaki çeviri geçmişi, kaydedilenler, sözlük, ayarlar ve sesli okuma önbelleği kalıcı olarak silinir. Hesap olmadığı için sunucuda silinecek kişisel veri yoktur.',
-      confirmText: 'Hepsini sil',
+      message: 'Bu telefondaki çeviri geçmişi, kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri kalıcı olarak silinir. Bu işlem geri alınamaz.',
+      confirmText: 'Tümünü Sil',
+      cancelText: 'İptal',
       destructive: true,
     });
     if (!ok) return;
     await app.wipeAll();
-    ui.toast('Tüm veriler silindi');
+    ui.toast('Tüm verileriniz silindi.');
   };
 
   const clearHistory = async () => {
     const ok = await ui.confirm({
       title: 'Çeviri geçmişi temizlensin mi?',
-      message: 'Bu cihazdaki tüm çeviri geçmişi ve kaydedilenler kalıcı olarak silinecek.',
-      confirmText: 'Tümünü sil',
+      message: 'Kaydedilenler dışındaki tüm çeviri geçmişi bu telefondan kalıcı olarak silinir.',
+      confirmText: 'Temizle',
+      cancelText: 'İptal',
       destructive: true,
     });
-    if (ok) {
-      app.clearHistory(false);
-      ui.toast('Geçmiş temizlendi');
-    }
+    if (!ok) return;
+    app.clearHistory(true);
+    ui.toast('Çeviri geçmişi temizlendi.');
   };
+
+  const openVoice = () => ui.present(<VoiceSettingsPage onClose={() => ui.present(null)} />);
+  const scaleIndex = SCALES.indexOf(settings.fontScale);
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: NAV_HEIGHT + Math.max(insets.bottom, 10) + 24 }}>
-        <View style={{ height: insets.top + heroH, backgroundColor: t.dark ? 'transparent' : '#05070A', overflow: 'hidden' }}>
-          <HeroBackdrop width={width} height={insets.top + heroH} mapTop={insets.top + 18} />
-          <View style={{ position: 'absolute', top: insets.top + 4, left: 0, right: 0, alignItems: 'center' }}>
-            <Emblem width={W * 0.34} />
-            <Wordmark width={W * 0.36} />
-            <View style={{ marginTop: 4 }}>
-              <Signature width={W * 0.2} lineWidth={W * 0.16} />
+      <ScrollView contentContainerStyle={{ paddingBottom: nav.total }}>
+        {/* Brand header of reference 06 (always on the dark artwork backdrop). */}
+        <View style={{ height: heroH, backgroundColor: t.dark ? 'transparent' : '#05070A', overflow: 'hidden' }}>
+          <HeroBackdrop width={width} height={heroH} mapTop={insets.top + t.px(40)} />
+          {/* Globe of reference 06: centre (479,147) px, radius 104 px; seal overlapping the rim. */}
+          <Emblem
+            composition="overlap"
+            width={emblemW}
+            style={{ position: 'absolute', left: t.px(479) - (emblemW * emb.globe.cx) / 100, top: insets.top + t.px(147) - (emblemW / emb.aspect) * (emb.globe.cy / 100) }}
+          />
+          <View style={{ position: 'absolute', top: insets.top + t.px(222), left: 0, right: 0, alignItems: 'center' }}>
+            <Wordmark width={t.px(250)} />
+            <View style={{ marginTop: t.px(10) }}>
+              <Signature width={t.px(142)} lineWidth={t.px(71)} />
             </View>
           </View>
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-            <PageHeader title="Ayarlar" onBack={() => reset('home')} />
+          <View style={{ position: 'absolute', top: insets.top + t.px(26), left: t.px(38), right: t.px(37), flexDirection: 'row', alignItems: 'center', gap: t.px(30) }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={() => reset('home')} hitSlop={14} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+              <Icon name="arrowLeft" size={t.px(44)} color="#F1F3F6" strokeWidth={1.8} />
+            </Pressable>
+            <T v="title" color="#F1F3F6" accessibilityRole="header" numberOfLines={1}>
+              Ayarlar
+            </T>
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 16, gap: 14, marginTop: 6 }}>
-          <Section icon="palette" title="Görünüm">
-            <Row
+        <View style={{ gap }}>
+          <SCard icon="palette" title="Görünüm">
+            <SRow
               icon="moon"
               label="Tema"
               right={
-                <Segmented<ThemeMode>
+                <SSeg<ThemeMode>
+                  label="Tema"
                   value={settings.theme}
                   onChange={(theme) => updateSettings({ theme })}
                   options={[
                     { key: 'dark', icon: 'moon', label: 'Koyu tema' },
                     { key: 'light', icon: 'sun', label: 'Açık tema' },
-                    { key: 'system', icon: 'smartphone', label: 'Sistem teması' },
+                    { key: 'system', icon: 'smartphone', label: 'Telefonun teması' },
                   ]}
                 />
               }
             />
-            <Row
-              icon="layers"
-              label="Renk Teması"
-              right={
-                <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup">
-                  {(Object.keys(ACCENTS) as AccentKey[]).map((k) => {
-                    const active = settings.accent === k;
-                    return (
-                      <Pressable
-                        key={k}
-                        accessibilityRole="radio"
-                        accessibilityLabel={`Vurgu rengi: ${ACCENTS[k].label}`}
-                        accessibilityState={{ selected: active }}
-                        onPress={() => updateSettings({ accent: k })}
-                        hitSlop={6}
-                        style={{
-                          width: 30,
-                          height: 30,
-                          borderRadius: 8,
-                          backgroundColor: ACCENTS[k].color,
-                          borderWidth: active ? 2 : 1,
-                          borderColor: active ? (t.dark ? '#FFFFFF' : '#10141A') : t.c.border,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        {active ? <Icon name="check" size={16} color={k === 'silver' ? '#10141A' : '#FFFFFF'} strokeWidth={2.4} /> : null}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              }
-            />
-            <Row
+            <SRow icon="layers" label="Renk Teması" right={<Swatches value={settings.accent} onChange={(accent) => updateSettings({ accent })} />} />
+            <SRow
               icon="fontSize"
               label="Yazı Boyutu"
               right={
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <StepBtn text="A−" label="Yazıyı küçült" onPress={() => stepFont(-1)} disabled={settings.fontScale === SCALES[0]} />
-                  <T v="small" color={t.c.silver} style={{ minWidth: 42, textAlign: 'center' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <SStepBtn text="A−" label="Yazıyı küçült" onPress={() => stepFont(-1)} disabled={scaleIndex <= 0} />
+                  <T v="small" accessibilityLiveRegion="polite" accessibilityLabel={`Yazı boyutu yüzde ${settings.fontScale}`} style={{ width: t.px(118 * 1.22), textAlign: 'center', fontSize: t.fs(12) }}>
                     %{settings.fontScale}
                   </T>
-                  <StepBtn text="A+" label="Yazıyı büyüt" onPress={() => stepFont(1)} disabled={settings.fontScale === SCALES[SCALES.length - 1]} />
+                  <SStepBtn text="A+" label="Yazıyı büyüt" onPress={() => stepFont(1)} disabled={scaleIndex >= SCALES.length - 1} />
                 </View>
               }
             />
-          </Section>
+          </SCard>
 
-          <Section icon="globe" title="Çeviri Ayarları">
-            <Row icon="languages" label="Varsayılan Diller" hint={`${languageName(settings.defaultSource)} → ${languageName(settings.defaultTarget)}`} chevron onPress={pickDefaults} />
-            <Row
-              icon="zap"
-              label="Çeviri Motoru"
-              hint={app.apiUrl ? 'Meta M2M100 1.2B · Cloudflare Workers AI' : 'Sunucu adresi ayarlanmadı'}
-              right={app.apiUrl ? null : <Badge text="Ayarla" tone="accent" />}
-              chevron
-              onPress={() => navigate('engine')}
-            />
-            <Row icon="cloudDownload" label="Çevrimdışı Paketler" chevron onPress={() => navigate('offline')} />
-          </Section>
+          <SCard icon="globe" title="Çeviri Ayarları">
+            <SRow icon="languages" label="Varsayılan Diller" value={`${languageName(settings.defaultSource)} → ${languageName(settings.defaultTarget)}`} chevron onPress={() => void pickDefaults()} />
+            <SRow icon="volume" label="Ses ve Konuşma" chevron onPress={openVoice} />
+            <SRow icon="cloudDownload" label="Çevrimdışı Paketler" chevron onPress={() => navigate('offline')} />
+          </SCard>
 
-          <Section icon="volume" title="Ses ve Konuşma">
-            <ChoiceRow<VoiceGender>
-              icon="user"
-              label="Okuma sesi"
-              value={settings.voiceGender}
-              onChange={(voiceGender) => updateSettings({ voiceGender })}
-              options={[
-                { key: 'female', label: 'Kadın' },
-                { key: 'male', label: 'Erkek' },
-              ]}
-            />
-            <ChoiceRow<SpeechRate>
-              icon="gauge"
-              label="Okuma hızı"
-              value={settings.speechRate}
-              onChange={(speechRate) => updateSettings({ speechRate })}
-              options={[
-                { key: 'slow', label: 'Yavaş' },
-                { key: 'normal', label: 'Normal' },
-                { key: 'fast', label: 'Hızlı' },
-              ]}
-            />
-            <ChoiceRow<TtsEngine>
-              icon="volume"
-              label="Ses kaynağı"
-              hint={settings.ttsEngine === 'cloud' ? voiceHint : 'Her zaman telefonun kendi sesi'}
-              value={settings.ttsEngine}
-              onChange={(ttsEngine) => updateSettings({ ttsEngine })}
-              options={[
-                { key: 'cloud', label: 'Microsoft' },
-                { key: 'device', label: 'Telefon' },
-              ]}
-            />
-            <Row
-              icon="play"
-              label={speaker.isActive('settings-test') ? 'Durdur' : 'Sesi dene'}
-              hint="Seçili sesle örnek bir cümle okur"
-              chevron
-              onPress={() => speaker.speak('settings-test', 'Merhaba! Qelixa çevirilerinizi bu sesle okuyacak.', 'tr')}
-            />
-            <Row icon="zap" label="Sesle veya fotoğrafla girince çevir" hint="Konuşma ya da fotoğraf metne dönünce hemen çevirir" right={<Toggle label="Otomatik çevir" value={settings.autoTranslateInput} onChange={(v) => updateSettings({ autoTranslateInput: v })} />} />
-            <Row icon="messages" label="Sohbette çeviriyi sesli oku" right={<Toggle label="Sohbette otomatik oku" value={settings.conversationAutoSpeak} onChange={(v) => updateSettings({ conversationAutoSpeak: v })} />} />
-            <Row icon="mic" label="Mikrofon ve kamera izinleri" hint="Telefon ayarlarından açıp kapatabilirsiniz" external onPress={openAppSettings} />
-          </Section>
+          <SCard icon="bell" title="Uygulama">
+            <SwitchRow icon="refreshCcw" label="Otomatik Kopyalama" value={settings.autoCopy} onChange={(v) => updateSettings({ autoCopy: v })} />
+            <SwitchRow icon="files" label="Çeviri Geçmişini Kaydet" value={settings.saveHistory} onChange={(v) => updateSettings({ saveHistory: v })} />
+            <SwitchRow icon="bookOpen" label="Sözlük Terimlerini Koru" value={settings.useGlossary} onChange={(v) => updateSettings({ useGlossary: v })} />
+          </SCard>
 
-          <Section icon="bell" title="Uygulama">
-            <Row icon="bell" label="Bildirimler" hint="Uygulama henüz bildirim göndermiyor" right={<Badge text="Yakında" />} disabled />
-            <Row icon="refreshCcw" label="Otomatik Kopyalama" hint="Çeviri bitince panoya kopyalar" right={<Toggle label="Otomatik kopyalama" value={settings.autoCopy} onChange={(v) => updateSettings({ autoCopy: v })} />} />
-            <Row icon="files" label="Çeviri Geçmişini Kaydet" right={<Toggle label="Çeviri geçmişini kaydet" value={settings.saveHistory} onChange={(v) => updateSettings({ saveHistory: v })} />} />
-            <Row icon="bookOpen" label="Sözlük Terimlerini Koru" right={<Toggle label="Sözlük terimlerini koru" value={settings.useGlossary} onChange={(v) => updateSettings({ useGlossary: v })} />} />
-            <Row icon="cloud" label="Veri Senkronizasyonu" hint="Hesap sistemi yok; veriler yalnızca bu cihazda" right={<Badge text="Yakında" />} disabled />
-          </Section>
+          <SCard icon="shieldCheck" title="Gizlilik ve Güvenlik">
+            <SRow icon="shieldCheck" label="Gizlilik Politikası" chevron onPress={() => navigate('privacy')} />
+            <SRow icon="fileText" label="Kullanım Şartları" chevron onPress={() => navigate('terms')} />
+            <SRow icon="mic" label="Mikrofon ve Kamera İzinleri" external onPress={openAppSettings} a11yLabel="Mikrofon ve kamera izinlerini telefon ayarlarında aç" />
+            <SRow icon="trash" label="Çeviri Geçmişini Temizle" chevron onPress={() => void clearHistory()} />
+            <SRow icon="trash" label="Tüm Verilerimi Sil" danger chevron onPress={() => void wipe()} />
+          </SCard>
 
-          <Section icon="shieldCheck" title="Gizlilik ve Güvenlik">
-            <Row icon="shieldCheck" label="Gizlilik Politikası" chevron onPress={() => navigate('privacy')} />
-            <Row icon="fileText" label="Kullanım Şartları" chevron onPress={() => navigate('terms')} />
-            <Row icon="trash" label="Çeviri Geçmişini Temizle" chevron danger onPress={clearHistory} />
-            <Row icon="trash" label="Tüm verilerimi sil" hint="Geçmiş, kaydedilenler, sözlük, ayarlar ve ses önbelleği" chevron danger onPress={wipe} />
-          </Section>
-
-          <Section icon="info" title="Hakkında">
-            <Row
+          <SCard icon="info" title="Hakkında">
+            <SRow
               icon="info"
               label="Qelixa Translate Pro"
+              a11yLabel={`Qelixa Translate Pro hakkında, sürüm ${APP_VERSION}`}
               right={
-                <T v="small" color={t.c.accent} style={{ fontWeight: '600' }}>
+                <T v="small" weight="medium" color={t.c.accent} style={{ fontSize: t.fs(12) }}>
                   v{APP_VERSION} (2027)
                 </T>
               }
               chevron
               onPress={() => navigate('about')}
             />
-          </Section>
+          </SCard>
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function ChoiceRow<K extends string>({
-  icon,
-  label,
-  hint,
-  value,
-  options,
-  onChange,
-}: {
-  icon: IconName;
-  label: string;
-  hint?: string;
-  value: K;
-  options: ReadonlyArray<{ key: K; label: string }>;
-  onChange: (k: K) => void;
-}) {
+function Swatches({ value, onChange }: { value: AccentKey; onChange: (k: AccentKey) => void }) {
   const t = useTheme();
+  const size = t.px(33 * 1.22);
+  const ring = 2.5;
   return (
-    <View style={[styles.choice, { borderColor: t.dark ? 'rgba(191,197,206,0.08)' : t.c.border, backgroundColor: t.dark ? 'rgba(255,255,255,0.015)' : t.c.panelHi }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Icon name={icon} size={20} color={t.c.silver} />
-        <View style={{ flex: 1 }}>
-          <T v="label">{label}</T>
-          {hint ? (
-            <T v="caption" color={t.c.muted} style={{ fontWeight: '400' }}>
-              {hint}
-            </T>
-          ) : null}
-        </View>
-      </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 32 }}>
-        {options.map((o) => (
-          <Chip key={o.key} label={o.label} active={o.key === value} onPress={() => onChange(o.key)} />
-        ))}
-      </View>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Renk Teması" style={{ flexDirection: 'row', alignItems: 'center', gap: Math.max(2, t.px(14 * 1.22) - ring * 2) }}>
+      {SWATCHES.map((k) => {
+        const active = value === k;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityLabel={ACCENTS[k].label}
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(k)}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+            style={{ padding: ring - 1, borderRadius: t.px(9 * 1.22) + ring, borderWidth: 1, borderColor: active ? (t.dark ? '#F1F3F6' : '#10141A') : 'transparent' }}
+          >
+            <View
+              style={{
+                width: size,
+                height: size,
+                borderRadius: t.px(8 * 1.22),
+                backgroundColor: ACCENTS[k].color,
+                borderWidth: t.m.hair,
+                borderColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(16,20,26,0.18)',
+              }}
+            />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-function StepBtn({ text, label, onPress, disabled }: { text: string; label: string; onPress: () => void; disabled?: boolean }) {
+/** "Ses ve Konuşma": reading voice, speed, voice quality and conversation options (opened from Çeviri Ayarları). */
+export function VoiceSettingsPage({ onClose }: { onClose: () => void }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const app = useApp();
+  const speaker = useSpeaker();
+  const gap = useCardGap();
+  const { settings, updateSettings } = app;
+  const cloudReady = !!app.apiUrl && app.server?.features?.speak !== false;
+  const natural = settings.ttsEngine === 'cloud';
+  const playing = speaker.isActive('settings-test');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        minWidth: 42,
-        height: 32,
-        borderRadius: 9,
-        borderWidth: 1,
-        borderColor: t.c.borderStrong,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.35 : pressed ? 0.7 : 1,
-      })}
-    >
-      <T v="label">{text}</T>
-    </Pressable>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
+      <PageHeader title="Ses ve Konuşma" onBack={onClose} />
+      <ScrollView contentContainerStyle={{ gap, paddingTop: t.sp(4), paddingBottom: insets.bottom + t.sp(24) }}>
+        <SCard icon="volume" title="Sesli Okuma">
+          <SRow
+            icon="sparkles"
+            label="Doğal ses"
+            hint={cloudReady ? 'Daha doğal okur; internet gerekir.' : 'Şu an kullanılamıyor; telefonun sesi kullanılır.'}
+            onPress={() => updateSettings({ ttsEngine: 'cloud' })}
+            a11y={{ role: 'radio', state: { selected: natural } }}
+            right={<SRadio selected={natural} />}
+          />
+          <SRow
+            icon="smartphone"
+            label="Telefonun sesi"
+            hint="Telefonunuzun kendi sesiyle okur."
+            onPress={() => updateSettings({ ttsEngine: 'device' })}
+            a11y={{ role: 'radio', state: { selected: !natural } }}
+            right={<SRadio selected={!natural} />}
+          />
+          <SRow
+            icon="user"
+            label="Okuma Sesi"
+            hint={natural ? undefined : 'Yalnızca doğal seste seçilebilir.'}
+            right={
+              <SSeg<VoiceGender>
+                label="Okuma Sesi"
+                disabled={!natural}
+                value={settings.voiceGender}
+                onChange={(voiceGender) => updateSettings({ voiceGender })}
+                options={[
+                  { key: 'female', label: 'Kadın sesi', text: 'Kadın' },
+                  { key: 'male', label: 'Erkek sesi', text: 'Erkek' },
+                ]}
+              />
+            }
+          />
+          <SRow
+            icon="gauge"
+            label="Okuma Hızı"
+            right={
+              <SSeg<SpeechRate>
+                label="Okuma Hızı"
+                value={settings.speechRate}
+                onChange={(speechRate) => updateSettings({ speechRate })}
+                options={[
+                  { key: 'slow', label: 'Yavaş', text: 'Yavaş' },
+                  { key: 'normal', label: 'Normal', text: 'Normal' },
+                  { key: 'fast', label: 'Hızlı', text: 'Hızlı' },
+                ]}
+              />
+            }
+          />
+          <SRow
+            icon={playing ? 'square' : 'play'}
+            label={playing ? 'Durdur' : 'Sesi Dene'}
+            hint="Seçili sesle örnek bir cümle okur."
+            onPress={() => speaker.speak('settings-test', 'Merhaba. Qelixa çevirilerinizi bu sesle okuyacak.', 'tr')}
+          />
+        </SCard>
+        <SCard icon="mic" title="Sesle Yazma ve Sohbet">
+          <SwitchRow
+            icon="zap"
+            label="Sesle Yazınca Hemen Çevir"
+            hint="Fotoğraftan okunan yazılar da hemen çevrilir."
+            value={settings.autoTranslateInput}
+            onChange={(v) => updateSettings({ autoTranslateInput: v })}
+          />
+          <SwitchRow icon="messages" label="Sohbette Çeviriyi Sesli Oku" value={settings.conversationAutoSpeak} onChange={(v) => updateSettings({ conversationAutoSpeak: v })} />
+        </SCard>
+      </ScrollView>
+    </View>
   );
 }
 
+/**
+ * "Geliştirici Seçenekleri" (route `engine`): points the app at a test backend. Not linked from
+ * any screen; opened only by tapping the version row in Hakkında seven times.
+ */
 export function EngineScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -331,75 +323,64 @@ export function EngineScreen() {
 
   const save = () => {
     if (url.trim() && !normalized) {
-      ui.toast('Geçerli bir https:// adresi girin');
+      ui.toast('Geçerli bir https:// adresi girin.');
       return;
     }
     app.updateSettings({ apiUrl: normalized ?? '' });
     setHealth(null);
-    ui.toast(normalized ? 'Sunucu adresi kaydedildi' : 'Uygulamadaki varsayılan adres kullanılacak');
+    ui.toast(normalized ? 'Sunucu adresi kaydedildi.' : 'Derlemedeki varsayılan adres kullanılacak.');
   };
 
   const test = async () => {
     setChecking(true);
-    setHealth(await checkHealth(normalized ?? app.apiUrl));
+    setHealth(await checkHealth(normalized ?? app.apiUrl ?? ''));
     setChecking(false);
     void app.refreshServer();
   };
 
+  const on = (v: boolean | undefined) => <Badge text={v ? 'Açık' : 'Kapalı'} tone={v ? 'blue' : 'neutral'} />;
+
   return (
     <View style={{ flex: 1 }}>
-      <PageHeader title="Çeviri Motoru" />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 14, paddingBottom: insets.bottom + 28 }} keyboardShouldPersistTaps="handled">
-        <Section icon="zap" title="Çeviri modeli">
-          <Row icon="sparkles" label="Meta M2M100 1.2B" hint={MODEL_ID} />
-          <Row icon="server" label="Cloudflare Workers AI" hint="Tüm çeviriler bu modelden geçer." />
-        </Section>
-        <Section icon="activity" title="Sunucu durumu">
+      <PageHeader title="Geliştirici Seçenekleri" />
+      <ScrollView contentContainerStyle={{ padding: t.sp(14), paddingTop: t.sp(4), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(24) }} keyboardShouldPersistTaps="handled">
+        <Section icon="activity" title="Sunucu Durumu">
           {app.server?.ok ? (
             <>
               <Row icon="checkCircle" label="Bağlantı" hint={`Çalışıyor${app.server.version ? ` · sürüm ${app.server.version}` : ''}`} right={<Badge text="Hazır" tone="success" />} />
-              <Row
-                icon="volume"
-                label="Sesli okuma"
-                hint={app.server.features?.speak ? `Microsoft ${(app.server.voice ?? []).includes('edge') ? 'Edge sesleri (Render)' : 'Azure'}` : 'Kapalı; telefonun sesi kullanılır'}
-                right={<Badge text={app.server.features?.speak ? 'Açık' : 'Kapalı'} tone={app.server.features?.speak ? 'blue' : 'neutral'} />}
-              />
-              <Row icon="link" label="Web sayfası çevirisi" right={<Badge text={app.server.features?.extract ? 'Açık' : 'Kapalı'} tone={app.server.features?.extract ? 'blue' : 'neutral'} />} />
-              <Row icon="flag" label="Çeviri bildirimleri" hint="MongoDB · 90 gün sonra otomatik silinir" right={<Badge text={app.server.features?.report ? 'Açık' : 'Kapalı'} tone={app.server.features?.report ? 'blue' : 'neutral'} />} />
+              <Row icon="volume" label="Doğal ses" right={on(app.server.features?.speak)} />
+              <Row icon="link" label="Web sayfası çevirisi" right={on(app.server.features?.extract)} />
+              <Row icon="flag" label="Çeviri bildirimleri" right={on(app.server.features?.report)} />
+              <Row icon="sparkles" label="Model" hint={MODEL_ID} />
             </>
           ) : (
-            <Row icon="alert" label={app.apiUrl ? 'Sunucuya ulaşılamadı' : 'Sunucu adresi yok'} hint={app.server?.message ?? 'Aşağıdan adresi girip bağlantıyı test edin.'} />
+            <Row icon="alert" label={app.apiUrl ? 'Sunucuya ulaşılamadı' : 'Sunucu adresi yok'} hint={app.server?.message ?? 'Adresi girip bağlantıyı test edin.'} />
           )}
         </Section>
-        <Section icon="link" title="Sunucu (Worker) adresi">
-          <T v="small" color={t.c.muted} style={{ paddingHorizontal: 6 }}>
-            Uygulama çeviri için yalnızca bu adrese bağlanır. Boş bırakırsanız derleme sırasında verilen adres kullanılır
-            {app.apiUrlSource === 'build' ? ' (şu an etkin).' : '.'}
+        <Section icon="link" title="Sunucu Adresi">
+          <T v="small" color={t.c.muted} style={{ paddingHorizontal: t.sp(6) }}>
+            Boş bırakırsanız derlemedeki adres kullanılır{app.apiUrlSource === 'build' ? ' (şu an etkin).' : '.'}
           </T>
-          <TextInput
+          <Input
             value={url}
             onChangeText={(v) => {
               setUrl(v);
               setHealth(null);
             }}
-            placeholder="https://qelixa-api.hesabiniz.workers.dev"
-            placeholderTextColor={t.c.faint}
+            placeholder="https://…workers.dev"
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-            accessibilityLabel="Worker adresi"
-            style={[styles.input, { color: t.c.text, borderColor: t.c.borderStrong, backgroundColor: t.c.panel, fontSize: t.fs(15) }]}
+            accessibilityLabel="Sunucu adresi"
+            style={[styles.input, { borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}
           />
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: t.sp(10) }}>
             <SecondaryButton text="Kaydet" icon="check" onPress={save} style={{ flex: 1 }} />
-            <SecondaryButton text={checking ? 'Deneniyor…' : 'Bağlantıyı test et'} icon="activity" onPress={test} disabled={checking || !(normalized ?? app.apiUrl)} style={{ flex: 1.4 }} />
+            <SecondaryButton text={checking ? 'Deneniyor…' : 'Bağlantıyı Test Et'} icon="activity" onPress={() => void test()} disabled={checking || !(normalized ?? app.apiUrl)} style={{ flex: 1.4 }} />
           </View>
           {health ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={[styles.status, { borderColor: health.ok ? 'rgba(76,195,138,0.5)' : 'rgba(215,38,56,0.5)', backgroundColor: health.ok ? 'rgba(76,195,138,0.08)' : 'rgba(215,38,56,0.08)' }]}
-            >
-              <Icon name={health.ok ? 'checkCircle' : 'alert'} size={18} color={health.ok ? t.c.success : t.c.danger} />
+            <View accessibilityLiveRegion="polite" style={[styles.status, { borderColor: health.ok ? 'rgba(76,195,138,0.5)' : 'rgba(215,38,56,0.5)' }]}>
+              <Icon name={health.ok ? 'checkCircle' : 'alert'} size={t.sp(16)} color={health.ok ? t.c.success : t.c.danger} />
               <T v="small" style={{ flex: 1 }}>
                 {health.message}
                 {health.latencyMs ? ` (${health.latencyMs} ms)` : ''}
@@ -407,18 +388,12 @@ export function EngineScreen() {
             </View>
           ) : null}
         </Section>
-        <Section icon="info" title="Kota">
-          <T v="small" color={t.c.muted} style={{ paddingHorizontal: 6, lineHeight: t.fs(19) }}>
-            Workers AI kullanımı "Neuron" ile ölçülür; günlük ücretsiz pay sabit bir çeviri sayısı değildir, metin uzunluğuna göre değişir. Kota dolduğunda uygulama bunu açıkça bildirir. Sesli okuma kullanılamazsa uygulama kendiliğinden telefonun sesine geçer.
-          </T>
-        </Section>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  choice: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, padding: 12 },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, padding: 10 },
 });

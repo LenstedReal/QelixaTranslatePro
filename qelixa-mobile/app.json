@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "qelixa",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#080A0E",
+    "backgroundColor": "#05070A",
     "ios": {
       "bundleIdentifier": "com.lenstedreal.qelixa",
       "buildNumber": "1",
@@ -21,7 +21,8 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#080A0E"
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "backgroundColor": "#060609"
       },
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -49,20 +50,20 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 220,
+          "imageWidth": 192,
           "resizeMode": "contain",
-          "backgroundColor": "#080A0E",
+          "backgroundColor": "#05070A",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#080A0E"
+            "backgroundColor": "#05070A"
           }
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Sesle yazma ve Sesli Sohbet için mikrofon yalnızca mikrofon düğmesine bastığınızda kullanılır.",
-          "speechRecognitionPermission": "Konuşmanızı yazıya çevirmek için telefonun konuşma tanıma servisi kullanılır.",
+          "microphonePermission": "Mikrofon yalnızca mikrofon düğmesine dokunduğunuzda, Sesle Yazma ve Sesli Çeviri için kullanılır.",
+          "speechRecognitionPermission": "Söylediklerinizi yazıya dökmek için telefonunuzun konuşma tanıma özelliği kullanılır.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox"
           ]
@@ -71,16 +72,27 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Seçtiğiniz fotoğraftaki yazı, çevrilmek üzere telefonun içinde okunur; fotoğraf hiçbir yere gönderilmez.",
-          "cameraPermission": "Yazıyı çevirmek için fotoğraf çekmek amacıyla kamera yalnızca kamera düğmesine bastığınızda kullanılır.",
-          "microphonePermission": "Sesle yazma ve Sesli Sohbet için mikrofon yalnızca mikrofon düğmesine bastığınızda kullanılır."
+          "photosPermission": "Seçtiğiniz fotoğraftaki yazı telefonunuzda okunur; çeviri için yalnızca bu yazı gönderilir, fotoğrafın kendisi gönderilmez.",
+          "cameraPermission": "Kamera yalnızca kamera düğmesine dokunduğunuzda, çevrilecek yazının fotoğrafını çekmek için kullanılır.",
+          "microphonePermission": "Mikrofon yalnızca mikrofon düğmesine dokunduğunuzda, Sesle Yazma ve Sesli Çeviri için kullanılır."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Sesle yazma ve Sesli Sohbet için mikrofon yalnızca mikrofon düğmesine bastığınızda kullanılır.",
+          "microphonePermission": "Mikrofon yalnızca mikrofon düğmesine dokunduğunuzda, Sesle Yazma ve Sesli Çeviri için kullanılır.",
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Inter-Regular.otf",
+            "./assets/fonts/Inter-Medium.otf",
+            "./assets/fonts/Inter-SemiBold.otf",
+            "./assets/fonts/Inter-Bold.otf"
+          ]
         }
       ]
     ],

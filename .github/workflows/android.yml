@@ -1,9 +1,16 @@
 name: Android APK
 
 # Qelixa Translate Pro için kurulabilir APK üretir ve Releases › "Latest APK" altına koyar.
-# main'e her gönderimde (uygulama dosyaları değişince) ve elle (Actions › Run workflow) çalışır.
+# main'e her gönderimde (uygulama dosyaları değişince), Cloudflare Worker başarıyla yayınlandıktan sonra
+# ve elle (Actions › Run workflow) çalışır.
 on:
   workflow_dispatch:
+  # Fires after every completed "Cloudflare Worker" run on main; the jobs below only run when it succeeded.
+  # (workflow_run only works once this file is on the default branch; it runs with the default branch's code and secrets.)
+  workflow_run:
+    workflows: [Cloudflare Worker]
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -20,49 +27,107 @@ concurrency:
 jobs:
   test:
     name: Birim testleri
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: qelixa-mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx expo install --fix
       - run: npm test
       - name: Tip denetimi (bilgi amaçlı)
-        run: npx tsc --noEmit || echo "::warning::TypeScript uyarı verdi; APK derlemesini durdurmaz."
+        run: |
+          # setup-node registers the "tsc" problem matcher; without this, every type error becomes its own annotation.
+          echo "::remove-matcher owner=tsc::"
+          out="$RUNNER_TEMP/tsc.txt"
+          if npx tsc --noEmit --pretty false > "$out" 2>&1; then
+            echo "Tip denetimi temiz."
+            exit 0
+          fi
+          count=$(grep -c 'error TS' "$out" || true)
+          if [ "$count" -gt 0 ]; then
+            # Compact list: file:line TSxxxx message
+            grep 'error TS' "$out" | sed -E 's/^(.+)\(([0-9]+),[0-9]+\): error (TS[0-9]+): /\1:\2 \3 /' | cut -c1-220 | head -n 60
+            echo "::warning title=Tip denetimi::TypeScript $count hata buldu. APK derlemesi bundan etkilenmez; ayrıntılar bu adımın kaydında."
+          else
+            tail -n 20 "$out"
+            echo "::warning title=Tip denetimi::Tip denetimi tamamlanamadı. APK derlemesi bundan etkilenmez; ayrıntılar bu adımın kaydında."
+          fi
 
   apk:
     name: APK derle
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     defaults:
       run:
         working-directory: qelixa-mobile
     env:
-      # Uygulamanın konuşacağı Worker adresi (Settings › Secrets and variables › Actions › Variables)
-      EXPO_PUBLIC_QELIXA_API_URL: ${{ vars.EXPO_PUBLIC_QELIXA_API_URL }}
+      # EXPO_PUBLIC_QELIXA_API_URL is set by the "Çeviri adresini belirle" step (GitHub variable first, then auto-discovery).
       EXPO_PUBLIC_QELIXA_APP_KEY: ${{ secrets.APP_KEY }}
-      # İsteğe bağlı: kendi imza anahtarın (Play Store için gerekli). Yoksa şablon anahtarla imzalanır.
+      # İsteğe bağlı: kendi imza anahtarınız (Play Store için gerekli). Yoksa şablon anahtarla imzalanır.
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Çeviri adresini belirle
+        env:
+          VAR_URL: ${{ vars.EXPO_PUBLIC_QELIXA_API_URL }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +e
+          # 1) The repository variable always wins.
+          url="${VAR_URL%/}"
+          if [ -n "$url" ]; then
+            echo "EXPO_PUBLIC_QELIXA_API_URL=$url" >> "$GITHUB_ENV"
+            echo "Çeviri adresi GitHub değişkeninden alındı: $url"
+            exit 0
+          fi
+          note="::notice title=Çeviri adresi::Çeviri adresi bulunamadı, bu APK çeviri yapamaz; önce Cloudflare Worker iş akışını çalıştırın, sonra Android APK iş akışını yeniden çalıştırın."
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
+            echo "$note"
+            exit 0
+          fi
+          # 2) Worker name: top-level "name" in wrangler.toml (before the first [table]).
+          name=$(awk -F'"' '/^\[/{exit} /^name[[:space:]]*=/{print $2; exit}' ../qelixa-worker/wrangler.toml)
+          # 3) Account workers.dev subdomain: GET /accounts/{id}/workers/subdomain -> {"result":{"subdomain":"..."},"success":true}
+          sub=$(curl -sS --max-time 20 -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/subdomain" 2>/dev/null \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);const v=j&&j.success&&j.result&&j.result.subdomain;if(typeof v==="string"&&/^[a-z0-9-]+$/i.test(v))process.stdout.write(v)}catch{}})')
+          if [ -z "$name" ] || [ -z "$sub" ]; then
+            echo "$note"
+            exit 0
+          fi
+          url="https://$name.$sub.workers.dev"
+          # 4) Only use it if the deployed Worker really answers.
+          for i in 1 2 3 4 5; do
+            if curl -fsS --max-time 15 "$url/v1/health" 2>/dev/null | grep -q '"ok":true'; then
+              echo "EXPO_PUBLIC_QELIXA_API_URL=$url" >> "$GITHUB_ENV"
+              echo "Çeviri adresi otomatik bulundu ve doğrulandı: $url"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "$note"
 
       - name: Paketleri kur
         run: npm install --no-audit --no-fund
@@ -78,14 +143,6 @@ jobs:
 
       - name: Sürümü oku
         run: echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_ENV"
-
-      - name: Sunucu adresi kontrolü
-        run: |
-          if [ -z "$EXPO_PUBLIC_QELIXA_API_URL" ]; then
-            echo "::warning::EXPO_PUBLIC_QELIXA_API_URL değişkeni boş. Uygulama açılır ama çeviri için Ayarlar › Çeviri Motoru'ndan adres girilmesi gerekir."
-          else
-            echo "Worker adresi: $EXPO_PUBLIC_QELIXA_API_URL"
-          fi
 
       - name: Android projesini üret
         run: npx expo prebuild --platform android --clean
@@ -114,7 +171,7 @@ jobs:
             ARGS="$ARGS -Pandroid.injected.signing.key.alias=${KEY_ALIAS:-qelixa}"
             ARGS="$ARGS -Pandroid.injected.signing.key.password=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
             TASKS="assembleRelease bundleRelease"
-            echo "Kendi imza anahtarınla imzalanıyor (AAB de üretilecek)."
+            echo "Kendi imza anahtarınızla imzalanıyor (AAB de üretilecek)."
           else
             echo "İmza anahtarı yok: test için şablon anahtarla imzalanıyor."
           fi
@@ -129,13 +186,13 @@ jobs:
           fi
           ls -la ../dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qelixa-android
           path: dist/*
 
-      - name: Releases'e koy
-        uses: softprops/action-gh-release@v2
+      - name: Releases'a koy
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: apk-latest
           name: Latest APK

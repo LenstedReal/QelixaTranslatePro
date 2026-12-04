@@ -1,12 +1,12 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageHeader } from '../components/chrome';
 import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { ReportSheet } from '../components/ReportSheet';
-import { GlowButton, SecondaryButton, T } from '../components/ui';
+import { GlowButton, Input, ProgressBar, SecondaryButton, T } from '../components/ui';
 import { useSpeaker } from '../hooks/useVoice';
 import { ERROR_MESSAGES, extractUrl, translateText, type WebPage } from '../lib/api';
 import { detectLanguage } from '../lib/detectLanguage';
@@ -53,7 +53,7 @@ export function UrlScreen() {
   const pasteUrl = async () => {
     const clip = (await Clipboard.getStringAsync().catch(() => '')).trim();
     if (!looksLikeUrl(clip)) {
-      ui.toast('Panoda bir web adresi yok');
+      ui.toast('Panoda bir web adresi yok. Adresi kopyalayıp tekrar deneyin.');
       return;
     }
     setUrl(clip);
@@ -79,7 +79,7 @@ export function UrlScreen() {
     if (ctrl.signal.aborted) return;
     setLoading(false);
     if (!res.ok) {
-      setProblem(res.code === 'NOT_FOUND' ? 'Sunucunuz web sayfası çevirisini desteklemiyor. Worker’ı güncelleyin.' : res.message);
+      setProblem(res.code === 'NOT_FOUND' ? 'Web sayfası çevirisi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.' : res.message);
       return;
     }
     setPage(res.page);
@@ -90,7 +90,7 @@ export function UrlScreen() {
 
   const run = async () => {
     if (source === target) {
-      ui.toast('Kaynak ve hedef dil aynı');
+      ui.toast('Kaynak ve hedef dil aynı. Farklı bir dil seçin.');
       return;
     }
     const ctrl = new AbortController();
@@ -131,38 +131,37 @@ export function UrlScreen() {
   return (
     <View style={{ flex: 1 }}>
       <PageHeader title="Web Sayfası Çevirisi" />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 14, paddingBottom: insets.bottom + 28 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.urlBox, { borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-          <Icon name="link" size={20} color={t.c.silver} />
-          <TextInput
+      <ScrollView contentContainerStyle={{ paddingHorizontal: t.px(37), paddingTop: t.sp(10), gap: t.sp(12), paddingBottom: insets.bottom + t.sp(20) }} keyboardShouldPersistTaps="handled">
+        <View style={[styles.urlBox, { borderWidth: t.m.hair, borderRadius: t.radius.md, paddingHorizontal: t.sp(11), gap: t.sp(8), borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
+          <Icon name="link" size={t.sp(16)} color={t.c.silver} />
+          <Input
             value={url}
             onChangeText={(v) => {
               setUrl(v);
               if (problem) setProblem(null);
             }}
-            placeholder="https://ornek.com/haber"
-            placeholderTextColor={t.c.faint}
+            placeholder="Web adresini yazın veya yapıştırın"
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
             returnKeyType="go"
             onSubmitEditing={() => void load()}
             accessibilityLabel="Web sayfası adresi"
-            style={{ flex: 1, color: t.c.text, fontSize: t.fs(15), minHeight: 48 }}
+            style={{ flex: 1, minWidth: 0, minHeight: t.sp(40) }}
           />
           {url ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Adresi temizle" onPress={() => setUrl('')} hitSlop={8}>
-              <Icon name="x" size={18} color={t.c.muted} />
+              <Icon name="x" size={t.sp(15)} color={t.c.muted} />
             </Pressable>
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel="Panodan adres yapıştır" onPress={pasteUrl} hitSlop={8}>
-              <Icon name="paste" size={20} color={t.c.silver} />
+              <Icon name="paste" size={t.sp(16)} color={t.c.silver} />
             </Pressable>
           )}
         </View>
-        <SecondaryButton text={loading ? 'Sayfa getiriliyor…' : 'Sayfayı getir'} icon="download" onPress={() => void load()} disabled={loading || !url.trim()} />
-        <T v="caption" color={t.c.muted} style={{ fontWeight: '400', lineHeight: t.fs(17) }}>
-          Sayfanın yazıları sunucu üzerinden alınır; menü, reklam ve kodlar ayıklanır. Giriş gerektiren sayfalar açılamaz.
+        <SecondaryButton text={loading ? 'Sayfa alınıyor…' : 'Sayfayı Getir'} icon="download" onPress={() => void load()} disabled={loading || !url.trim()} />
+        <T v="caption" color={t.c.muted} weight="regular">
+          Sayfadaki yazılar alınır; menü, reklam ve kodlar ayıklanır. Giriş gerektiren sayfalar açılamaz.
         </T>
 
         {loading ? (
@@ -183,8 +182,8 @@ export function UrlScreen() {
               <T v="bodyStrong" numberOfLines={3}>
                 {page.title || host}
               </T>
-              <T v="caption" color={t.c.muted} style={{ fontWeight: '400' }}>
-                {host} · {page.text.length.toLocaleString('tr-TR')} karakter{page.truncated ? ' · uzun sayfa, ilk bölüm alındı' : ''}
+              <T v="caption" color={t.c.muted} weight="regular">
+                {host} · {page.text.length.toLocaleString('tr-TR')} karakter{page.truncated ? ' · Uzun sayfa; ilk bölüm alındı.' : ''}
               </T>
             </View>
             <LangPair source={source} target={target} onSource={setSource} onTarget={setTarget} />
@@ -197,20 +196,18 @@ export function UrlScreen() {
                   {languageName(source)} → {languageName(target)}
                 </T>
               </View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.dark ? '#22272F' : t.c.surface, overflow: 'hidden' }}>
-                <View style={{ height: 6, width: `${pieces.length ? (done / pieces.length) * 100 : 0}%`, backgroundColor: t.c.accent }} />
-              </View>
+              <ProgressBar value={pieces.length ? done / pieces.length : 0} />
             </View>
             {running ? (
-              <SecondaryButton text={`Durdur (${done}/${pieces.length})`} icon="square" onPress={() => abort.current?.abort()} />
+              <SecondaryButton text="Durdur" icon="square" onPress={() => abort.current?.abort()} />
             ) : (
               <GlowButton
                 label="Sayfayı çevir"
-                text={done > 0 && !finished ? 'Kaldığı yerden devam et' : 'Sayfayı çevir'}
+                text={done > 0 && !finished ? 'Devam Et' : 'Çevir'}
                 icon="refresh"
                 onPress={() => void run()}
                 disabled={finished || pieces.length === 0}
-                width="100%"
+                style={{ alignSelf: 'center' }}
               />
             )}
             {translated ? (
@@ -228,18 +225,18 @@ export function UrlScreen() {
                     style={{ flex: 1 }}
                     onPress={async () => {
                       await Clipboard.setStringAsync(translated);
-                      ui.toast('Çeviri kopyalandı');
+                      ui.toast('Çeviri kopyalandı.');
                     }}
                   />
                   <SecondaryButton text="Paylaş" icon="share" style={{ flex: 1 }} onPress={share} />
                 </View>
                 <View style={[styles.card, { borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-                  <T selectable style={{ fontSize: t.fs(16), lineHeight: t.fs(24), writingDirection: isRtl(target) ? 'rtl' : 'auto' }}>
+                  <T selectable v="input" style={{ lineHeight: t.fs(22), writingDirection: isRtl(target) ? 'rtl' : 'auto' }}>
                     {translated}
                   </T>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <SecondaryButton text="Ana ekranda aç" icon="externalLink" style={{ flex: 1 }} onPress={openInTranslator} />
+                  <SecondaryButton text="Ana Sayfada Aç" icon="externalLink" style={{ flex: 1 }} onPress={openInTranslator} />
                   <SecondaryButton
                     text="Bildir"
                     icon="flag"
@@ -254,13 +251,13 @@ export function UrlScreen() {
                     }
                   />
                 </View>
-                <T v="caption" color={t.c.faint} style={{ textAlign: 'center', fontWeight: '400' }}>
-                  Yapay zekâ çevirisi · önemli metinleri doğrulayın
+                <T v="caption" color={t.c.faint} weight="regular" style={{ textAlign: 'center' }}>
+                  Çeviriler yapay zekâ ile yapılır; önemli metinleri doğrulayın.
                 </T>
               </>
             ) : (
               <View style={[styles.card, { borderColor: t.c.border }]}>
-                <T v="caption" color={t.c.muted} style={{ fontWeight: '400' }}>
+                <T v="caption" color={t.c.muted} weight="regular">
                   Sayfa metni
                 </T>
                 <T v="small" color={t.c.silver} numberOfLines={14} style={{ writingDirection: isRtl(source) ? 'rtl' : 'auto' }}>
@@ -284,6 +281,6 @@ function safeHost(u: string): string {
 }
 
 const styles = StyleSheet.create({
-  urlBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 6 },
+  urlBox: { flexDirection: 'row', alignItems: 'center' },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 11, padding: 12, gap: 6 },
 });

@@ -79,7 +79,7 @@ describe('public legal pages (Google Play)', () => {
     const html = await (await worker.fetch(new Request('https://x.dev/privacy'), makeEnv({ SUPPORT_EMAIL: 'destek@ornek.com', DEVELOPER_NAME: 'LenstedReal' }).env)).text();
     for (const must of [
       'Hesap yok', 'Saklama süresi', 'Mikrofon', 'Kamera', 'Cloudflare', 'Render', 'MongoDB', 'Microsoft', 'Google', 'Apple',
-      '90 gün', '60 saniye', '13 yaş', 'KVKK', 'Tüm verilerimi sil', 'yapay zekâ', 'mailto:destek@ornek.com', 'English summary', 'Meta M2M100',
+      '90 gün', '60 saniye', '13 yaş', 'KVKK', 'Tüm Verilerimi Sil', 'yapay zekâ', 'mailto:destek@ornek.com', 'English summary', 'Meta M2M100',
     ]) {
       assert.ok(html.includes(must), `missing: ${must}`);
     }

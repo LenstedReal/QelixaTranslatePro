@@ -1,24 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Emblem, HeroBackdrop, Signature, Wordmark } from '../components/Brand';
-import { HomeHeader, NAV_HEIGHT } from '../components/chrome';
-import { Icon, type IconName } from '../components/Icon';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Keyboard, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useKeyboardVisible } from '../components/chrome';
+import { HomeHero } from '../components/home/HomeHero';
+import { FullscreenResult, LanguageBar, PanelIcon, R02, ShortcutTiles, TextAction, useHomeLayout, usePanelStyle } from '../components/home/HomeParts';
+import { Icon } from '../components/Icon';
 import { useUI } from '../components/overlays';
 import { ReportSheet } from '../components/ReportSheet';
-import { GlowButton, PulseDot, T } from '../components/ui';
+import { GlowButton, Input, PulseDot, T } from '../components/ui';
 import { useCapture, useDictation, useSpeaker } from '../hooks/useVoice';
 import { translateText, type ApiErrorCode } from '../lib/api';
 import { detectLanguage } from '../lib/detectLanguage';
@@ -27,7 +16,7 @@ import { AUTO, isRtl, languageName } from '../lib/languages';
 import { recoverPendingCapture, type OcrSource } from '../lib/ocr';
 import { checkText, MAX_CHARS } from '../lib/validation';
 import { appendTranscript, pickDictationLang } from '../lib/voice';
-import { useRouter, type RouteName } from '../navigation/router';
+import { useRouter } from '../navigation/router';
 import { useApp } from '../state/AppState';
 import { useTheme } from '../theme/theme';
 
@@ -42,12 +31,31 @@ export function HomeScreen() {
   const app = useApp();
   const ui = useUI();
   const { navigate } = useRouter();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: winH } = useWindowDimensions();
+  const keyboard = useKeyboardVisible();
   const { draft, setDraft, settings } = app;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorState | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; warn?: boolean } | null>(null);
+  const [baseH, setBaseH] = useState(winH);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const focusRef = useRef(false);
+  const kbRef = useRef(false);
+  kbRef.current = keyboard;
+  const lastH = useRef(winH);
+  const keepRef = useRef<(kbH: number) => void>(() => undefined);
+  // Keyboard opened (the only field here is the source text): keep the text box and "Çevir" above it.
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const sub = Keyboard.addListener('keyboardDidShow', (e) => {
+      const kbH = e?.endCoordinates?.height ?? 0;
+      id = setTimeout(() => keepRef.current(kbH), 90);
+    });
+    return () => {
+      sub.remove();
+      if (id) clearTimeout(id);
+    };
+  }, []);
   const abortRef = useRef<AbortController | null>(null);
   const speaker = useSpeaker();
   const dict = useDictation('home');
@@ -87,14 +95,13 @@ export function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const W = Math.min(width, 560);
   const favorite = draft.recordId ? (app.history.find((h) => h.id === draft.recordId)?.favorite ?? false) : false;
   const stale = !!draft.result && draft.resultFor !== draft.text.trim();
 
   const pick = async (which: 'source' | 'target') => {
     const selected = which === 'source' ? draft.sourceLang : draft.targetLang;
     const code = await ui.pickLanguage({
-      title: which === 'source' ? 'Kaynak dil' : 'Hedef dil',
+      title: which === 'source' ? 'Kaynak Dil' : 'Hedef Dil',
       selected,
       includeAuto: which === 'source',
     });
@@ -105,7 +112,7 @@ export function HomeScreen() {
 
   const swap = () => {
     if (draft.sourceLang === AUTO) {
-      setError({ message: 'Otomatik algılama seçiliyken diller değiştirilemez. Önce kaynak dili seçin.' });
+      ui.toast('Otomatik algılama seçiliyken diller değiştirilemez. Önce kaynak dili seçin.');
       return;
     }
     setError(null);
@@ -134,19 +141,19 @@ export function HomeScreen() {
     const target = d.targetLang;
     let source = d.sourceLang;
     let hint: string | undefined;
-    let info: string | null = null;
+    let info: { text: string; warn?: boolean } | null = null;
     const spoken = override && 'spoken' in override ? override.spoken : spokenLang;
     if (source === AUTO) {
       if (spoken) {
         source = spoken;
-        info = `Konuşma dili: ${languageName(spoken)}`;
+        info = { text: `Konuşma dili: ${languageName(spoken)}` };
       } else {
         const det = detectLanguage(check.text);
         hint = det.language ?? undefined;
         if (app.server?.features?.autoDetect) source = AUTO; // Microsoft detects it on the server
         else if (det.language) {
           source = det.language;
-          info = `Algılanan dil: ${languageName(source)}${det.confidence === 'high' ? '' : ' (tahmini)'}`;
+          info = { text: `Algılanan dil: ${languageName(source)}${det.confidence === 'high' ? '' : ' (tahmini)'}` };
         } else {
           setError({ message: det.reason });
           return;
@@ -193,13 +200,13 @@ export function HomeScreen() {
       }
       const resolved = res.sourceLang && res.sourceLang !== AUTO ? res.sourceLang : (hint ?? source);
       if (source === AUTO) {
-        info = resolved === target ? 'Metin zaten hedef dilde görünüyor.' : `Algılanan dil: ${languageName(resolved)}`;
+        info = { text: resolved === target ? 'Metin zaten hedef dilde görünüyor.' : `Algılanan dil: ${languageName(resolved)}` };
         setNotice(info);
       }
       const restored = restorePlaceholders(res.text, tokens);
       let recordId: string | null = null;
       if (!restored.integrityOk) {
-        setNotice(`Sözlük terimleri korunamadı (${restored.missing.join(', ')}). Sonucu kontrol edin; geçmişe kaydedilmedi.`);
+        setNotice({ text: `Sözlük terimleri korunamadı (${restored.missing.join(', ')}). Çeviriyi kontrol edin; geçmişe kaydedilmedi.`, warn: true });
       } else if (settings.saveHistory) {
         recordId = app.addHistory({
           source: check.text,
@@ -212,7 +219,7 @@ export function HomeScreen() {
       setDraft({ result: restored.text, resultFor: check.text, resultSource: resolved, recordId });
       if (settings.autoCopy) {
         await Clipboard.setStringAsync(restored.text);
-        ui.toast('Çeviri panoya kopyalandı');
+        ui.toast('Çeviri panoya kopyalandı.');
       }
     } finally {
       if (abortRef.current === ctrl) abortRef.current = null;
@@ -283,7 +290,7 @@ export function HomeScreen() {
     setSpokenLang(null);
     setError(null);
     setNotice(null);
-    ui.toast(joined.length > MAX_CHARS ? `Metin ${MAX_CHARS} karaktere kısaltıldı` : 'Görseldeki yazı eklendi');
+    ui.toast(joined.length > MAX_CHARS ? `Metin ${fmtCount(MAX_CHARS)} karaktere kısaltıldı.` : 'Görseldeki yazı eklendi.');
     if (settings.autoTranslateInput) void translate({ text: next, spoken: null });
   };
 
@@ -302,7 +309,7 @@ export function HomeScreen() {
   const paste = async () => {
     const text = await Clipboard.getStringAsync().catch(() => '');
     if (!text) {
-      ui.toast('Panoda metin yok');
+      ui.toast('Panoda yapıştırılacak metin yok.');
       return;
     }
     setDraft({ text: text.slice(0, MAX_CHARS) });
@@ -323,7 +330,7 @@ export function HomeScreen() {
   const copyResult = async () => {
     if (!draft.result) return;
     await Clipboard.setStringAsync(draft.result);
-    ui.toast('Çeviri kopyalandı');
+    ui.toast('Çeviri kopyalandı.');
   };
 
   const speak = () => {
@@ -335,7 +342,7 @@ export function HomeScreen() {
     if (!draft.result) return;
     if (draft.recordId) {
       const fav = app.toggleFavorite(draft.recordId);
-      ui.toast(fav ? 'Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
+      ui.toast(fav ? 'Kaydedilenlere eklendi.' : 'Kaydedilenlerden çıkarıldı.');
       return;
     }
     const rec = app.addHistory({
@@ -346,7 +353,7 @@ export function HomeScreen() {
       favorite: true,
     });
     setDraft({ recordId: rec.id });
-    ui.toast('Kaydedilenlere eklendi');
+    ui.toast('Kaydedilenlere eklendi.');
   };
 
   const report = () => {
@@ -361,373 +368,238 @@ export function HomeScreen() {
 
   const fullscreen = () => {
     if (!draft.result) return;
-    ui.present(<FullscreenResult text={draft.result} lang={draft.targetLang} onClose={() => ui.present(null)} />);
+    ui.present(<FullscreenHost text={draft.result} lang={draft.targetLang} onClose={() => ui.present(null)} />);
   };
 
-  const heroH = insets.top + 8 + Math.round(W * 0.5);
+  const L = useHomeLayout(baseH);
+  const panel = usePanelStyle();
+  const p = t.px;
   const listening = dict.listening;
   const shownText = listening && livePreview !== null ? livePreview : draft.text;
   const inputCount = shownText.length;
   const speakingResult = speaker.isActive('home-result');
   const loadingVoice = speaker.isLoading('home-result');
+  const srcRtl = shownText ? (draft.sourceLang === AUTO ? RTL_START.test(shownText) : isRtl(draft.sourceLang)) : false;
+  const resRtl = isRtl(draft.targetLang);
+  const showNotice = !settings.aiNoticeSeen;
+  const hasResult = !!draft.result;
+
+  const keepInputVisible = (h: number, force = false) => {
+    const need = L.pillBottom + t.sp(8);
+    if ((force || focusRef.current) && need > h) scrollRef.current?.scrollTo({ y: Math.max(0, Math.min(need - h, L.srcTop - t.sp(6))), animated: true });
+  };
+  keepRef.current = (kbH: number) => {
+    keepInputVisible(lastH.current < baseH - 1 ? lastH.current : baseH - kbH, true);
+  };
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    lastH.current = h;
+    if (!kbRef.current) {
+      if (Math.abs(h - baseH) > 0.5) setBaseH(h);
+      return;
+    }
+    // Keyboard up (the root KeyboardAvoidingView shortened this area): keep the text box and "Çevir" in view.
+    keepInputVisible(h);
+  };
+
+  let leftAction: ReactNode = null;
+  if (error?.retryable && !busy) leftAction = <TextAction text="Tekrar Dene" onPress={() => void translate()} />;
+  else if (!hasResult && showNotice && !error) leftAction = <TextAction text="Anladım" label="Anladım, bilgilendirmeyi kapat" onPress={() => app.updateSettings({ aiNoticeSeen: true })} />;
+  else if (hasResult) leftAction = <TextAction text="Bildir" label="Çeviriyi bildir" icon="flag" tone="muted" onPress={report} />;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: NAV_HEIGHT + Math.max(insets.bottom, 10) + 18 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* brand hero */}
-        <View style={{ height: heroH, backgroundColor: t.dark ? 'transparent' : '#05070A', borderBottomLeftRadius: t.dark ? 0 : 28, borderBottomRightRadius: t.dark ? 0 : 28, overflow: 'hidden' }}>
-          <HeroBackdrop width={width} height={heroH} mapTop={insets.top + 27} />
-          <View style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, alignItems: 'center' }}>
-            <Emblem width={W * 0.36} />
-            <Wordmark width={W * 0.355} style={{ marginTop: 2 }} />
-            <View style={{ marginTop: 4 }}>
-              <Signature width={W * 0.205} lineWidth={W * 0.17} />
+    <ScrollView
+      ref={scrollRef}
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingBottom: L.bottomPad }}
+      onLayout={onLayout}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <HomeHero height={L.headerH} origin={L.origin} width={width} />
+
+      <View style={{ width: Math.min(width, p(941)), alignSelf: 'center' }}>
+        <LanguageBar source={draft.sourceLang} target={draft.targetLang} onPick={(w) => void pick(w)} onSwap={swap} />
+
+        {/* source panel */}
+        <View style={[panel, { marginTop: p(R02.gapRowSrc), height: L.src }]}>
+          <Input
+            v="input"
+            value={shownText}
+            editable={!listening}
+            onChangeText={(text) => {
+              setDraft({ text });
+              setSpokenLang(null);
+              if (error) setError(null);
+            }}
+            onFocus={() => {
+              focusRef.current = true;
+            }}
+            onBlur={() => {
+              focusRef.current = false;
+            }}
+            placeholder={listening ? 'Konuşun…' : 'Çevirmek istediğiniz metni yazın'}
+            multiline
+            maxLength={MAX_CHARS}
+            accessibilityLabel={`Kaynak metin, ${languageName(draft.sourceLang)}`}
+            style={{
+              flex: 1,
+              paddingHorizontal: p(R02.padX),
+              paddingTop: p(R02.padTop),
+              paddingBottom: t.sp(4),
+              color: listening ? t.c.silver : t.c.text,
+              textAlign: srcRtl ? 'right' : 'left',
+              writingDirection: srcRtl ? 'rtl' : 'ltr',
+            }}
+          />
+          {listening ? (
+            <View
+              accessibilityLiveRegion="polite"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: t.sp(8),
+                marginHorizontal: p(30),
+                marginTop: t.sp(4),
+                paddingHorizontal: t.sp(10),
+                minHeight: t.sp(28),
+                borderRadius: t.radius.md,
+                borderWidth: t.m.hair,
+                borderColor: 'rgba(215,38,56,0.45)',
+                backgroundColor: 'rgba(215,38,56,0.08)',
+              }}
+            >
+              <PulseDot color={t.c.accent} size={t.sp(7)} />
+              <T v="small" style={{ flex: 1 }} numberOfLines={1}>
+                {dict.snap.status === 'starting' ? 'Mikrofon açılıyor…' : 'Dinleniyor'} · {languageName(dict.snap.lang ?? dictationLang())}
+              </T>
+              {draft.sourceLang === AUTO ? <TextAction text="Dili Değiştir" label="Konuşma dilini değiştir" onPress={() => void changeDictationLang()} /> : null}
             </View>
-          </View>
-          <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
-            <HomeHeader />
+          ) : null}
+          <View style={{ height: p(R02.barH), flexDirection: 'row', alignItems: 'center', paddingLeft: p(R02.srcFirstIcon - R02.toolPitch / 2), paddingRight: p(R02.resLastIcon - R02.toolPitch / 2) }}>
+            <PanelIcon icon="image" label="Galeriden görsel çevir" loading={capturing === 'library'} disabled={!!capturing || listening} onPress={() => void fromImage('library')} />
+            <PanelIcon icon="camera" label="Fotoğraf çekip çevir" loading={capturing === 'camera'} disabled={!!capturing || listening} onPress={() => void fromImage('camera')} />
+            <PanelIcon icon={listening ? 'square' : 'mic'} label={listening ? 'Sesle yazmayı durdur' : 'Sesle yaz'} active={listening} onPress={toggleMic} />
+            <PanelIcon icon="file" label="Belge çevir" disabled={listening} onPress={() => navigate('document')} />
+            <View style={{ flex: 1 }} />
+            {listening ? null : draft.text ? (
+              <>
+                <T v="caption" weight="regular" color={inputCount > MAX_CHARS * 0.9 ? t.c.warning : t.c.faint} numberOfLines={1}>
+                  {fmtCount(inputCount)}/{fmtCount(MAX_CHARS)}
+                </T>
+                <PanelIcon icon="x" label="Metni temizle" onPress={clear} />
+              </>
+            ) : (
+              <PanelIcon icon="paste" label="Panodan yapıştır" onPress={() => void paste()} />
+            )}
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 16, gap: 14, flexGrow: 1, marginTop: t.dark ? 4 : 16 }}>
-          {!settings.aiNoticeSeen ? (
-            <View accessibilityRole="summary" style={[styles.alert, { borderColor: 'rgba(40,117,184,0.45)', backgroundColor: 'rgba(40,117,184,0.10)' }]}>
-              <Icon name="sparkles" size={18} color={t.c.blueText} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <T v="small">
-                  Çeviriler yapay zekâ ile yapılır ve hata içerebilir. Tıbbi, hukuki veya resmî metinleri kullanmadan önce bir uzmana doğrulatın.
+        {/* translate */}
+        <View style={{ marginTop: p(R02.gapSrcPill), height: p(R02.glowH), alignItems: 'center', justifyContent: 'center' }}>
+          <GlowButton label={busy ? 'Çevriliyor' : 'Çevir'} icon="refresh" loading={busy} disabled={listening} onPress={() => void translate()} width={p(R02.glowW)} height={p(R02.glowH)} />
+          {busy ? (
+            <View style={{ position: 'absolute', left: (Math.min(width, p(941)) + p(R02.glowW)) / 2 + t.sp(10), top: 0, bottom: 0, justifyContent: 'center' }}>
+              <TextAction text="İptal" label="Çeviriyi iptal et" tone="muted" onPress={cancel} />
+            </View>
+          ) : null}
+        </View>
+
+        {/* result panel */}
+        <View style={[panel, { marginTop: p(R02.gapPillRes), height: L.res }]}>
+          <ScrollView
+            nestedScrollEnabled
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingHorizontal: p(R02.padX), paddingTop: p(R02.padTop), paddingBottom: t.sp(6), gap: t.sp(5) }}
+            showsVerticalScrollIndicator={false}
+          >
+            {error ? (
+              <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: t.sp(8) }}>
+                <Icon name="alert" size={t.sp(16)} color={t.c.danger} />
+                <T v="small" style={{ flex: 1 }}>
+                  {error.message}
                 </T>
-                <Pressable accessibilityRole="button" onPress={() => app.updateSettings({ aiNoticeSeen: true })} hitSlop={6}>
-                  <T v="small" color={t.c.blueText} style={{ fontWeight: '700' }}>
-                    Anladım
+              </View>
+            ) : hasResult ? (
+              <>
+                {notice ? (
+                  <T v="caption" weight="regular" color={notice.warn ? t.c.warning : t.c.muted}>
+                    {notice.text}
                   </T>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-
-          {/* language row */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <LanguageField label="Kaynak dil" code={draft.sourceLang} onPress={() => pick('source')} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Dilleri değiştir"
-              onPress={swap}
-              style={({ pressed }) => [
-                styles.swap,
-                { borderColor: 'rgba(40,117,184,0.75)', backgroundColor: t.dark ? 'rgba(40,117,184,0.10)' : 'rgba(40,117,184,0.08)', opacity: pressed ? 0.7 : 1 },
-              ]}
-            >
-              <Icon name="swap" size={22} color={t.dark ? '#5AA7EA' : t.c.blue} strokeWidth={1.9} />
-            </Pressable>
-            <LanguageField label="Hedef dil" code={draft.targetLang} onPress={() => pick('target')} />
-          </View>
-
-          {/* input panel */}
-          <View style={[styles.panel, { minHeight: 150, borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-            <TextInput
-              value={shownText}
-              editable={!listening}
-              onChangeText={(text) => {
-                setDraft({ text });
-                setSpokenLang(null);
-                if (error) setError(null);
-              }}
-              placeholder={listening ? 'Konuşun…' : 'Çevirmek istediğiniz metni yazın'}
-              placeholderTextColor={t.c.faint}
-              multiline
-              maxLength={MAX_CHARS}
-              textAlignVertical="top"
-              accessibilityLabel={`Kaynak metin, ${languageName(draft.sourceLang)}`}
-              style={[
-                styles.input,
-                { color: listening ? t.c.silver : t.c.text, fontSize: t.fs(17), lineHeight: t.fs(24), writingDirection: isRtl(draft.sourceLang) ? 'rtl' : 'auto' },
-              ]}
-            />
-            {listening ? (
-              <View accessibilityLiveRegion="polite" style={[styles.listenStrip, { borderColor: 'rgba(215,38,56,0.45)', backgroundColor: 'rgba(215,38,56,0.08)' }]}>
-                <PulseDot color={t.c.accent} />
-                <T v="small" style={{ flex: 1 }} numberOfLines={1}>
-                  {dict.snap.status === 'starting' ? 'Mikrofon açılıyor…' : 'Dinleniyor'} · {languageName(dict.snap.lang ?? dictationLang())}
-                </T>
-                {draft.sourceLang === AUTO ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Konuşma dilini değiştir" onPress={changeDictationLang} hitSlop={8}>
-                    <T v="small" color={t.c.blueText} style={{ fontWeight: '600' }}>
-                      Dili değiştir
-                    </T>
-                  </Pressable>
                 ) : null}
-              </View>
-            ) : null}
-            <View style={styles.panelBar}>
-              <View style={{ flexDirection: 'row', gap: 4 }}>
-                <PanelIcon icon="image" label="Görseldeki yazıyı çevir (galeri)" loading={capturing === 'library'} disabled={!!capturing || listening} onPress={() => fromImage('library')} />
-                <PanelIcon icon="camera" label="Fotoğraf çekip yazıyı çevir" loading={capturing === 'camera'} disabled={!!capturing || listening} onPress={() => fromImage('camera')} />
-                <PanelIcon
-                  icon={listening ? 'square' : 'mic'}
-                  label={listening ? 'Dinlemeyi bitir' : 'Sesle yaz'}
-                  active={listening}
-                  onPress={toggleMic}
-                />
-                <PanelIcon icon="file" label="Belge çevirisi" disabled={listening} onPress={() => navigate('document')} />
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                {listening ? null : draft.text ? (
-                  <>
-                    <T v="caption" color={inputCount > MAX_CHARS * 0.9 ? t.c.warning : t.c.faint} style={{ marginRight: 2 }}>
-                      {inputCount}/{MAX_CHARS}
-                    </T>
-                    <PanelIcon icon="x" label="Metni temizle" onPress={clear} />
-                  </>
-                ) : (
-                  <PanelIcon icon="paste" label="Panodan yapıştır" onPress={paste} />
-                )}
-              </View>
-            </View>
-          </View>
-
-          {/* translate */}
-          <View style={{ alignItems: 'center', gap: 8 }}>
-            <GlowButton
-              label={busy ? 'Çevriliyor' : 'Çevir'}
-              icon="refresh"
-              loading={busy}
-              disabled={listening}
-              onPress={() => void translate()}
-              width={Math.round(W * 0.46)}
-              height={54}
-            />
-            {busy ? (
-              <Pressable accessibilityRole="button" onPress={cancel} hitSlop={8}>
-                <T v="small" color={t.c.muted}>
-                  İptal et
-                </T>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {error ? (
-            <View accessibilityRole="alert" style={[styles.alert, { borderColor: 'rgba(215,38,56,0.5)', backgroundColor: 'rgba(215,38,56,0.10)' }]}>
-              <Icon name="alert" size={18} color={t.c.danger} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <T v="small">{error.message}</T>
-                {error.code === 'CONFIG_MISSING' || error.code === 'NOT_FOUND' ? (
-                  <Pressable accessibilityRole="button" onPress={() => navigate('engine')} hitSlop={6}>
-                    <T v="small" color={t.c.blueText} style={{ fontWeight: '600' }}>
-                      Sunucu ayarlarını aç
-                    </T>
-                  </Pressable>
-                ) : error.retryable ? (
-                  <Pressable accessibilityRole="button" onPress={() => void translate()} hitSlop={6}>
-                    <T v="small" color={t.c.blueText} style={{ fontWeight: '600' }}>
-                      Tekrar dene
-                    </T>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-          ) : null}
-
-          {notice ? (
-            <View style={[styles.alert, { borderColor: 'rgba(40,117,184,0.45)', backgroundColor: 'rgba(40,117,184,0.10)' }]}>
-              <Icon name="info" size={18} color={t.c.blueText} />
-              <T v="small" style={{ flex: 1 }}>
-                {notice}
-              </T>
-            </View>
-          ) : null}
-
-          {/* output panel */}
-          <View style={[styles.panel, { minHeight: 132, borderColor: t.c.borderStrong, backgroundColor: t.c.panel }]}>
-            <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 14 }}>
-              {draft.result ? (
                 <T
+                  v="input"
                   selectable
                   accessibilityLabel={`Çeviri, ${languageName(draft.targetLang)}`}
-                  style={{ fontSize: t.fs(17), lineHeight: t.fs(24), opacity: stale ? 0.55 : 1, writingDirection: isRtl(draft.targetLang) ? 'rtl' : 'auto' }}
+                  style={{ opacity: stale ? 0.55 : 1, textAlign: resRtl ? 'right' : 'left', writingDirection: resRtl ? 'rtl' : 'ltr' }}
                 >
                   {draft.result}
                 </T>
-              ) : (
-                <T v="body" color={t.c.faint}>
-                  {busy ? 'Çevriliyor…' : 'Çeviri burada görünecek'}
-                </T>
-              )}
-            </View>
-            <View style={[styles.panelBar, { justifyContent: 'flex-end' }]}>
-              <View style={{ flex: 1 }}>
-                <PanelIcon icon="flag" label="Çeviriyi bildir (hatalı veya uygunsuz)" disabled={!draft.result} dim onPress={report} />
-              </View>
-              <PanelIcon icon="copy" label="Çeviriyi kopyala" disabled={!draft.result} onPress={copyResult} />
-              <PanelIcon
-                icon={speakingResult && !loadingVoice ? 'square' : 'volume'}
-                label={speakingResult ? 'Sesli okumayı durdur' : 'Çeviriyi sesli oku'}
-                loading={loadingVoice}
-                active={speakingResult && !loadingVoice}
-                disabled={!draft.result}
-                onPress={speak}
-              />
-              <PanelIcon
-                icon="star"
-                label={favorite ? 'Kaydedilenlerden çıkar' : 'Kaydedilenlere ekle'}
-                disabled={!draft.result}
-                onPress={toggleFavorite}
-                active={favorite}
-              />
-              <PanelIcon icon="maximize" label="Tam ekran göster" disabled={!draft.result} onPress={fullscreen} />
-            </View>
-          </View>
-          {draft.result ? (
-            <T v="caption" color={t.c.faint} style={{ marginTop: -8, textAlign: 'center', fontWeight: '400' }}>
-              Yapay zekâ çevirisi · önemli metinleri doğrulayın
-            </T>
-          ) : null}
-
-          {/* quick shortcuts */}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {(
-              [
-                { icon: 'history', label: 'Geçmiş', route: 'history' },
-                { icon: 'star', label: 'Kaydedilenler', route: 'saved' },
-                { icon: 'cloudDownload', label: 'Çevrimdışı', route: 'offline' },
-                { icon: 'bookOpen', label: 'Sözlük', route: 'glossary' },
-                { icon: 'grid', label: 'Araçlar', route: 'tools' },
-              ] as Array<{ icon: IconName; label: string; route: RouteName }>
-            ).map((q) => (
-              <Pressable
-                key={q.route}
-                accessibilityRole="button"
-                accessibilityLabel={q.label}
-                onPress={() => navigate(q.route)}
-                style={({ pressed }) => [
-                  styles.tile,
-                  { borderColor: t.c.borderStrong, backgroundColor: t.c.panel, opacity: pressed ? 0.7 : 1 },
-                ]}
-              >
-                <Icon name={q.icon} size={24} color={t.dark ? '#E6EAF0' : t.c.silver} strokeWidth={1.7} />
-              </Pressable>
-            ))}
+              </>
+            ) : busy ? (
+              <T v="input" color={t.c.faint}>
+                Çevriliyor…
+              </T>
+            ) : showNotice ? (
+              <T v="small" color={t.c.silver}>
+                Çeviriler yapay zekâ ile yapılır ve hata içerebilir. Tıbbi, hukuki veya resmî metinleri kullanmadan önce bir uzmana doğrulatın.
+              </T>
+            ) : (
+              <T v="input" color={t.c.faint}>
+                Çeviri burada görünecek
+              </T>
+            )}
+          </ScrollView>
+          <View style={{ height: p(R02.barH), flexDirection: 'row', alignItems: 'center', paddingLeft: p(R02.padX), paddingRight: p(R02.resLastIcon - R02.toolPitch / 2) }}>
+            {leftAction}
+            <View style={{ flex: 1 }} />
+            {hasResult ? <PanelIcon icon="copy" label="Çeviriyi kopyala" onPress={() => void copyResult()} /> : null}
+            <PanelIcon
+              icon={speakingResult && !loadingVoice ? 'square' : 'volume'}
+              label={speakingResult ? 'Durdur' : 'Çeviriyi dinle'}
+              loading={loadingVoice}
+              active={speakingResult && !loadingVoice}
+              disabled={!hasResult}
+              onPress={speak}
+            />
+            <PanelIcon icon="star" label={favorite ? 'Kaydedilenlerden çıkar' : 'Çeviriyi kaydet'} disabled={!hasResult} onPress={toggleFavorite} active={favorite} />
+            <PanelIcon icon="maximize" label="Tam ekranda göster" disabled={!hasResult} onPress={fullscreen} />
           </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
-}
 
-function LanguageField({ label, code, onPress }: { label: string; code: string; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${languageName(code)}`}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.langField,
-        { borderColor: t.c.borderStrong, backgroundColor: t.c.panel, opacity: pressed ? 0.75 : 1 },
-      ]}
-    >
-      <T v="label" numberOfLines={1} style={{ flex: 1, fontSize: t.fs(15) }}>
-        {languageName(code)}
-      </T>
-      <Icon name="chevronDown" size={18} color={t.c.silver} />
-    </Pressable>
-  );
-}
+        {/* always-visible AI disclaimer (owner + Google Play) */}
+        <View style={{ height: L.capGap, justifyContent: 'center', paddingHorizontal: p(R02.panelSide) }}>
+          <T v="caption" weight="regular" color={t.c.muted} numberOfLines={1} style={{ textAlign: 'center' }}>
+            Yapay zekâ çevirisidir; önemli metinleri doğrulayın.
+          </T>
+        </View>
 
-function PanelIcon({
-  icon,
-  label,
-  onPress,
-  disabled,
-  dim,
-  active,
-  loading,
-}: {
-  icon: IconName;
-  label: string;
-  onPress?: () => void;
-  disabled?: boolean;
-  dim?: boolean;
-  active?: boolean;
-  loading?: boolean;
-}) {
-  const t = useTheme();
-  const color = active ? t.c.accent : t.dark ? '#D5DAE1' : t.c.silver;
-  const filled = active && icon !== 'square';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled, selected: !!active, busy: !!loading }}
-      onPress={onPress}
-      disabled={disabled && !loading}
-      hitSlop={4}
-      style={({ pressed }) => ({ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: disabled && !loading ? 0.3 : dim ? 0.55 : pressed ? 0.6 : 1 })}
-    >
-      {loading ? <ActivityIndicator size="small" color={color} /> : <Icon name={icon} size={22} color={color} fill={filled ? t.c.accent : 'none'} strokeWidth={1.7} />}
-    </Pressable>
-  );
-}
-
-function FullscreenResult({ text, lang, onClose }: { text: string; lang: string; onClose: () => void }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const speaker = useSpeaker();
-  const active = speaker.isActive('home-result');
-  return (
-    <View style={{ flex: 1, backgroundColor: t.c.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
-        <T v="caption" color={t.c.muted} style={{ flex: 1 }}>
-          {languageName(lang).toLocaleUpperCase('tr-TR')}
-        </T>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={active ? 'Sesli okumayı durdur' : 'Sesli oku'}
-          onPress={() => speaker.speak('home-result', text, lang)}
-          hitSlop={10}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-        >
-          {speaker.isLoading('home-result') ? (
-            <ActivityIndicator color={t.c.text} />
-          ) : (
-            <Icon name={active ? 'square' : 'volume'} size={24} color={active ? t.c.accent : t.c.text} />
-          )}
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Tam ekranı kapat" onPress={onClose} hitSlop={10} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="x" size={26} color={t.c.text} />
-        </Pressable>
+        <ShortcutTiles onOpen={(r) => navigate(r)} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 22 }}>
-        <T selectable style={{ fontSize: t.fs(30), lineHeight: t.fs(40), fontWeight: '600', writingDirection: isRtl(lang) ? 'rtl' : 'auto' }}>
-          {text}
-        </T>
-      </ScrollView>
-    </View>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  swap: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  langField: {
-    flex: 1,
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 14,
-    paddingRight: 12,
-    gap: 6,
-  },
-  panel: { flexGrow: 1, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
-  input: { flex: 1, minHeight: 96, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
-  panelBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingBottom: 6 },
-  alert: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
-  listenStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 10, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
-  tile: { flex: 1, aspectRatio: 1.08, maxHeight: 74, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-});
+/** First strong character is Arabic/Hebrew script (auto-detect source typed in an RTL language). */
+const RTL_START = /^[^A-Za-zÀ-ɏЀ-ӿ֐-ࣿ]*[֐-ࣿיִ-﷿ﹰ-﻿]/;
+
+/** 5000 → "5.000" (Turkish digit grouping without relying on Intl). */
+function fmtCount(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Full-screen translation with its own listen state (reads the shared speaker). */
+function FullscreenHost({ text, lang, onClose }: { text: string; lang: string; onClose: () => void }) {
+  const speaker = useSpeaker();
+  return (
+    <FullscreenResult
+      text={text}
+      lang={lang}
+      speaking={speaker.isActive('home-result')}
+      loading={speaker.isLoading('home-result')}
+      onSpeak={() => speaker.speak('home-result', text, lang)}
+      onClose={onClose}
+    />
+  );
+}

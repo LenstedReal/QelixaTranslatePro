@@ -43,19 +43,19 @@ const LATIN: Record<string, { chars?: RegExp; words: ReadonlySet<string> }> = {
  */
 export function detectLanguage(raw: string): Detection {
   const text = raw.trim();
-  if (!text) return { language: null, confidence: 'low', reason: 'Metin boş.' };
+  if (!text) return { language: null, confidence: 'low', reason: 'Çevirmek için bir metin yazın.' };
   const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, '');
-  if (!letters) return { language: null, confidence: 'low', reason: 'Metin yalnızca sayı veya işaretten oluşuyor.' };
+  if (!letters) return { language: null, confidence: 'low', reason: 'Metin yalnızca sayı veya işaretten oluşuyor. Çevrilecek bir kelime yazın.' };
 
   for (const s of SCRIPTS) {
     const m = letters.match(s.regex);
     if (m && m.length / letters.length >= s.minRatio && isSupported(s.code)) {
-      return { language: s.code, confidence: 'high', reason: 'Alfabe eşleşti.' };
+      return { language: s.code, confidence: 'high', reason: 'Yazı sisteminden tanındı.' };
     }
   }
 
   if (letters.length < 10) {
-    return { language: null, confidence: 'low', reason: 'Metin otomatik algılama için çok kısa; kaynak dili seçin.' };
+    return { language: null, confidence: 'low', reason: 'Metin, dilini tanımak için çok kısa. Kaynak dili seçin.' };
   }
 
   const tokens = text
@@ -81,15 +81,15 @@ export function detectLanguage(raw: string): Detection {
   const top = scores[0];
   const second = scores[1];
   if (!top || top.score < 3) {
-    return { language: null, confidence: 'low', reason: 'Dil kesinleştirilemedi; kaynak dili seçin.' };
+    return { language: null, confidence: 'low', reason: 'Metnin dili anlaşılamadı. Kaynak dili seçin.' };
   }
   const margin = second ? top.score - second.score : top.score;
   if (margin < 2 && top.score < 8) {
-    return { language: null, confidence: 'low', reason: 'Birden fazla dil olası; kaynak dili seçin.' };
+    return { language: null, confidence: 'low', reason: 'Metin birden fazla dile benziyor. Kaynak dili seçin.' };
   }
   return {
     language: top.code,
     confidence: top.score >= 9 && margin >= 4 ? 'high' : 'medium',
-    reason: 'Cihaz içi tahmin.',
+    reason: 'Telefonda tahmin edildi.',
   };
 }

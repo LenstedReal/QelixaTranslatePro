@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTO, LANGUAGES, languageName } from '../lib/languages';
 import { useTheme } from '../theme/theme';
 import { Icon } from './Icon';
-import { T } from './ui';
+import { SearchField, T } from './ui';
 
 /* ---------- presence helper: keeps a node mounted while it animates out ---------- */
 export function usePresence(open: boolean, duration = 220) {
@@ -138,37 +138,44 @@ function ConfirmDialog({ state, onClose }: { state: ConfirmOptions | null; onClo
         accessibilityRole="alert"
         style={{
           width: '86%',
-          maxWidth: 380,
-          borderRadius: 20,
-          borderWidth: 1,
+          maxWidth: 360,
+          maxHeight: '86%',
+          borderRadius: t.radius.xl,
+          borderWidth: t.m.hair,
           borderColor: t.c.borderStrong,
-          backgroundColor: t.dark ? '#0E1217' : t.c.panel,
-          padding: 20,
-          gap: 12,
+          backgroundColor: t.dark ? '#0B0F14' : t.c.panel,
+          padding: t.sp(16),
+          gap: t.sp(8),
           transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
         }}
       >
-        <T v="heading">{s.title}</T>
-        <T v="small" color={t.c.silver}>
-          {s.message}
+        <T v="heading" accessibilityRole="header">
+          {s.title}
         </T>
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+        <ScrollView style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false}>
+          <T v="small" color={t.c.silver}>
+            {s.message}
+          </T>
+        </ScrollView>
+        <View style={{ flexDirection: 'row', gap: t.sp(8), marginTop: t.sp(6) }}>
           <Pressable
             accessibilityRole="button"
             onPress={() => onClose(false)}
-            style={({ pressed }) => [styles.dialogBtn, { borderColor: t.c.borderStrong, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.dialogBtn, { minHeight: t.sp(38), borderRadius: t.radius.md, borderWidth: t.m.hair, borderColor: t.c.borderStrong, opacity: pressed ? 0.7 : 1 }]}
           >
-            <T v="label">{s.cancelText ?? 'Vazgeç'}</T>
+            <T v="label" numberOfLines={1}>
+              {s.cancelText ?? 'İptal'}
+            </T>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={() => onClose(true)}
             style={({ pressed }) => [
               styles.dialogBtn,
-              { borderColor: s.destructive ? t.c.danger : t.c.accent, backgroundColor: s.destructive ? 'rgba(215,38,56,0.18)' : t.c.accentSoft, opacity: pressed ? 0.7 : 1 },
+              { minHeight: t.sp(38), borderRadius: t.radius.md, borderWidth: t.m.hair, borderColor: s.destructive ? t.c.danger : t.c.accent, backgroundColor: s.destructive ? 'rgba(215,38,56,0.18)' : t.c.accentSoft, opacity: pressed ? 0.7 : 1 },
             ]}
           >
-            <T v="label" color={s.destructive ? t.c.danger : t.c.text} style={{ fontWeight: '700' }}>
+            <T v="label" weight="semibold" numberOfLines={1} color={s.destructive ? t.c.danger : t.c.text}>
               {s.confirmText ?? 'Tamam'}
             </T>
           </Pressable>
@@ -208,39 +215,28 @@ function LanguageSheet({ state, onClose }: { state: PickOptions | null; onClose:
           left: 0,
           right: 0,
           bottom: 0,
-          maxHeight: height * 0.78,
-          borderTopLeftRadius: 26,
-          borderTopRightRadius: 26,
-          borderWidth: 1,
+          maxHeight: '86%',
+          borderTopLeftRadius: t.radius.xl + t.sp(4),
+          borderTopRightRadius: t.radius.xl + t.sp(4),
+          borderWidth: t.m.hair,
           borderColor: t.c.borderStrong,
           backgroundColor: t.dark ? '#0B0F14' : t.c.panel,
-          paddingTop: 10,
-          paddingBottom: insets.bottom + 10,
+          paddingTop: t.sp(8),
+          paddingBottom: insets.bottom + t.sp(8),
           transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [height * 0.4, 0] }) }],
         }}
       >
-        <View style={{ alignSelf: 'center', width: 42, height: 4, borderRadius: 2, backgroundColor: t.c.borderStrong, marginBottom: 10 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, marginBottom: 10 }}>
-          <T v="heading" style={{ flex: 1 }}>
+        <View style={{ alignSelf: 'center', width: t.sp(36), height: 3, borderRadius: 2, backgroundColor: t.c.borderStrong, marginBottom: t.sp(8) }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.sp(16), marginBottom: t.sp(8) }}>
+          <T v="heading" style={{ flex: 1 }} accessibilityRole="header">
             {s.title}
           </T>
-          <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={() => onClose(null)} hitSlop={10}>
-            <Icon name="x" size={22} color={t.c.silver} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={() => onClose(null)} hitSlop={12}>
+            <Icon name="x" size={t.sp(18)} color={t.c.silver} />
           </Pressable>
         </View>
-        <View style={[styles.search, { marginHorizontal: 16, borderColor: t.c.border, backgroundColor: t.dark ? '#0F1419' : t.c.bgAlt }]}>
-          <Icon name="search" size={18} color={t.c.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Dil ara"
-            placeholderTextColor={t.c.faint}
-            style={{ flex: 1, color: t.c.text, fontSize: t.fs(15), paddingVertical: 10 }}
-            autoCorrect={false}
-            accessibilityLabel="Dil ara"
-          />
-        </View>
-        <ScrollView style={{ marginTop: 8 }} contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+        <SearchField value={query} onChangeText={setQuery} placeholder="Dil ara…" label="Dil ara" style={{ marginHorizontal: t.sp(14) }} />
+        <ScrollView style={{ marginTop: t.sp(6), flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: t.sp(8), paddingBottom: t.sp(6) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {items.map((l) => {
             const active = l.code === s.selected;
             return (
@@ -251,33 +247,34 @@ function LanguageSheet({ state, onClose }: { state: PickOptions | null; onClose:
                 accessibilityLabel={l.name}
                 onPress={() => onClose(l.code)}
                 style={({ pressed }) => ({
-                  minHeight: 50,
+                  minHeight: t.sp(42),
                   flexDirection: 'row',
                   alignItems: 'center',
-                  paddingHorizontal: 12,
-                  borderRadius: 12,
-                  gap: 12,
+                  paddingHorizontal: t.sp(10),
+                  paddingVertical: t.sp(4),
+                  borderRadius: t.radius.md,
+                  gap: t.sp(10),
                   backgroundColor: active ? t.c.accentSoft : pressed ? (t.dark ? 'rgba(255,255,255,0.04)' : t.c.bgAlt) : 'transparent',
                 })}
               >
-                <View style={{ width: 40 }}>
+                <View style={{ width: t.sp(30) }}>
                   <T v="caption" color={t.c.muted}>
                     {l.code === AUTO ? 'OTO' : l.code.toUpperCase()}
                   </T>
                 </View>
                 <View style={{ flex: 1 }}>
                   <T v="label">{l.name}</T>
-                  <T v="caption" color={t.c.muted} style={{ fontWeight: '400' }}>
+                  <T v="caption" weight="regular" color={t.c.muted}>
                     {l.native}
                   </T>
                 </View>
-                {active ? <Icon name="check" size={20} color={t.c.accent} /> : null}
+                {active ? <Icon name="check" size={t.sp(17)} color={t.c.accent} /> : null}
               </Pressable>
             );
           })}
           {items.length === 0 ? (
             <T v="small" color={t.c.muted} style={{ textAlign: 'center', padding: 20 }}>
-              Eşleşen dil yok.
+              Eşleşen dil bulunamadı.
             </T>
           ) : null}
         </ScrollView>
@@ -316,8 +313,8 @@ function Toast({ msg }: { msg: { id: number; text: string } | null }) {
         transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
       }}
     >
-      <View style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: t.dark ? '#1A1F26' : '#10141A', borderWidth: 1, borderColor: 'rgba(191,197,206,0.22)' }}>
-        <T v="small" color="#E6EAF0">
+      <View style={{ paddingHorizontal: t.sp(14), paddingVertical: t.sp(8), borderRadius: 999, backgroundColor: t.dark ? '#1A1F26' : '#10141A', borderWidth: t.m.hair, borderColor: 'rgba(191,197,206,0.28)' }}>
+        <T v="small" color="#E6EAF0" style={{ textAlign: 'center' }}>
           {text}
         </T>
       </View>
@@ -327,6 +324,5 @@ function Toast({ msg }: { msg: { id: number; text: string } | null }) {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
-  dialogBtn: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12 },
+  dialogBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 });

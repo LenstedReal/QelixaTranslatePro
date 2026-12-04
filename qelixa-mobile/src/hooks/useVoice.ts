@@ -87,13 +87,13 @@ export function useDictation(owner: string) {
       if (res === 'blocked') {
         const go = await ui.confirm({
           title: 'Mikrofon izni kapalı',
-          message: 'Sesle yazma ve sesli sohbet için telefon ayarlarından Qelixa’ya mikrofon izni verin.',
-          confirmText: 'Ayarları aç',
+          message: 'Sesle Yazma ve Sesli Çeviri için telefon ayarlarından Qelixa’ya mikrofon izni verin.',
+          confirmText: 'Ayarları Aç',
         });
         if (go) openAppSettings();
       } else if (res === 'denied') ui.toast('Mikrofon izni verilmedi. Sesle yazmak için izin gerekiyor.');
       else if (res === 'unavailable')
-        ui.toast('Bu telefonda konuşma tanıma servisi yok. Android’de Google uygulamasını yükleyip güncelleyin.');
+        ui.toast('Bu telefonda konuşma tanıma bulunamadı. Google uygulamasını yükleyip güncelleyin.');
       else ui.toast('Mikrofon başlatılamadı. Tekrar deneyin.');
       return false;
     },
@@ -121,7 +121,7 @@ export function useCapture() {
         const res = await captureText(source);
         if (res.ok) return res.text;
         if (res.reason === 'blocked') {
-          const go = await ui.confirm({ title: 'Kamera izni kapalı', message: res.message, confirmText: 'Ayarları aç' });
+          const go = await ui.confirm({ title: 'Kamera izni kapalı', message: res.message, confirmText: 'Ayarları Aç' });
           if (go) openAppSettings();
         } else if (res.reason !== 'cancelled') ui.toast(res.message);
         return null;

@@ -14,10 +14,10 @@ export type OcrOutcome = { ok: true; text: string } | { ok: false; reason: OcrPr
 const MESSAGES: Record<OcrProblem, string> = {
   cancelled: '',
   denied: 'Kamera izni verilmedi.',
-  blocked: 'Kamera izni kapalı. Ayarlar’dan Qelixa için kamerayı açın.',
-  unsupported: 'Bu cihaz yazı tanımayı desteklemiyor.',
+  blocked: 'Kamera izni kapalı. Telefon ayarlarından Qelixa’ya kamera izni verin.',
+  unsupported: 'Bu telefon fotoğraftaki yazıyı okumayı desteklemiyor.',
   empty: 'Görselde okunabilir yazı bulunamadı. Yazıya yaklaşıp net ve ışıklı bir fotoğraf deneyin.',
-  error: 'Yazı tanıma başarısız oldu. Tekrar deneyin.',
+  error: 'Fotoğraftaki yazı okunamadı. Tekrar deneyin.',
 };
 
 const problem = (reason: OcrProblem, message = MESSAGES[reason]): OcrOutcome => ({ ok: false, reason, message });
