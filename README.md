@@ -1,8 +1,8 @@
 # Qelixa Translate Pro
 
-Android ve iOS için ücretsiz, açık kaynaklı çeviri uygulaması (React Native / Expo SDK 58). by lenstedreal
+Android için ücretsiz, açık kaynaklı çeviri uygulaması. Google Play'de değil; APK olarak yalnızca GitHub Releases'tan dağıtılır. by lenstedreal
 
-**İndir:** [Releases](../../releases/latest) › `qelixa-translate-pro.apk` · **Sürüm notları:** [CHANGELOG.md](CHANGELOG.md) · **Lisans:** [MIT](LICENSE). Qelixa adı ve logosu lisansa dahil değildir.
+**İndir:** [Releases](../../releases/latest) › `qelixa-translate-pro.apk` · **Sürüm notları:** [CHANGELOG.md](CHANGELOG.md) · **Lisans:** [GPL-3.0](LICENSE). Qelixa adı ve logosu lisansa dahil değildir ([TRADEMARK.md](TRADEMARK.md)).
 
 | Parça | Klasör | Nerede çalışır |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Telefon ──HTTPS──► Cloudflare Worker ──► Workers AI (Meta M2M100
                         ├──► Render: qelixa-server ──► Microsoft Edge sesleri (edge-tts)   ← sesli okuma
                         │                     └──────► MongoDB Atlas (bildirimler, 90 gün)
                         └──► web sayfaları (URL çevirisi)
-Telefonun içinde: konuşma tanıma (Google/Apple), görselden yazı (ML Kit/Vision), geçmiş, sözlük, ayarlar
+Telefonun içinde: konuşma tanıma (Google), görselden yazı (ML Kit), geçmiş, sözlük, ayarlar
 ```
 
 ## Özellikler
