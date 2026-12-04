@@ -82,7 +82,7 @@ jobs:
             if [ -n "$URL" ]; then
               echo "### Worker yayında: $URL"
               echo "- Sağlık: $URL/v1/health"
-              echo "- Gizlilik politikası (Play Console için): $URL/privacy"
+              echo "- Gizlilik politikası: $URL/privacy"
               echo "- Veri silme sayfası: $URL/data-deletion"
               echo ""
             fi

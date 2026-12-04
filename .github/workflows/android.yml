@@ -1,6 +1,6 @@
 name: Android APK
 
-# Qelixa Translate Pro için kurulabilir APK üretir ve Releases › "Latest APK" altına koyar.
+# Qelixa Translate Pro için kurulabilir APK üretir ve Releases'a sürüm notlarıyla birlikte koyar.
 # main'e her gönderimde (uygulama dosyaları değişince), Cloudflare Worker başarıyla yayınlandıktan sonra
 # ve elle (Actions › Run workflow) çalışır.
 on:
@@ -71,7 +71,7 @@ jobs:
     env:
       # EXPO_PUBLIC_QELIXA_API_URL is set by the "Çeviri adresini belirle" step (GitHub variable first, then auto-discovery).
       EXPO_PUBLIC_QELIXA_APP_KEY: ${{ secrets.APP_KEY }}
-      # İsteğe bağlı: kendi imza anahtarınız (Play Store için gerekli). Yoksa şablon anahtarla imzalanır.
+      # Kendi imza anahtarınız (docs/KURULUM.md › İmza anahtarı). Yoksa geçici anahtarla imzalanır ve güncellemeler üst üste kurulamaz.
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -191,11 +191,17 @@ jobs:
           name: qelixa-android
           path: dist/*
 
+      - name: Sürüm notlarını hazırla
+        working-directory: ${{ github.workspace }}
+        run: |
+          awk '/^## /{n++} n==1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          printf '\n---\nKurulum: aşağıdaki **qelixa-translate-pro.apk** dosyasını telefonunuza indirip açın. Derleme: %s\n' "${GITHUB_SHA::7}" >> "$RUNNER_TEMP/notes.md"
+
       - name: Releases'a koy
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: apk-latest
-          name: Latest APK
-          body: "Qelixa Translate Pro ${{ env.APP_VERSION }} — en son Android derlemesi (commit ${{ github.sha }}). Kurmak için qelixa-translate-pro.apk dosyasını indirip açın."
+          tag_name: v${{ env.APP_VERSION }}
+          name: Qelixa Translate Pro ${{ env.APP_VERSION }}
+          body_path: ${{ runner.temp }}/notes.md
           files: dist/qelixa-translate-pro.apk
           make_latest: true

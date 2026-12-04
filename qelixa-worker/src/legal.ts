@@ -1,6 +1,6 @@
 /**
- * Public legal pages served by the Worker, so the app has a permanent web address for
- * Google Play Console (privacy policy URL, data deletion URL):
+ * Public legal pages served by the Worker, so the privacy policy, terms and data deletion
+ * instructions always have a permanent web address:
  *
  *   GET /privacy        Gizlilik Politikası (+ English summary)
  *   GET /terms          Kullanım Şartları
@@ -11,7 +11,7 @@
 import type { QelixaEnv } from './http';
 import { engineOrder } from './translate';
 
-export const POLICY_DATE = '4 Aralık 2026';
+export const POLICY_DATE = '5 Aralık 2026';
 export const POLICY_VERSION = '1.0';
 const APP = 'Qelixa Translate Pro';
 
@@ -66,7 +66,7 @@ export function privacyHtml(env: QelixaEnv): string {
 <li><b>Hesap yok.</b> Üyelik, giriş, e-posta veya telefon numarası istenmez; anonim hesap da açılmaz.</li>
 <li><b>İçerik saklanmaz.</b> Çevrilen metin, sesli okunan metin ve girilen web adresleri yalnızca isteği yanıtlamak için işlenir, ardından silinir (saklama süresi: 0 gün).</li>
 <li><b>Fotoğraflar telefondan çıkmaz.</b> Görseldeki yazı telefonun içinde okunur.</li>
-<li><b>Reklam, analitik ve izleme yok.</b> Verileriniz satılmaz.</li>
+<li><b>Ücretsiz, reklamla desteklenir.</b> Reklamları InMobi gösterir; kişiselleştirilmiş reklam yalnızca izninizle. Çevirdiğiniz metinler reklam şirketiyle paylaşılmaz. Analitik yok, verileriniz satılmaz.</li>
 <li>Geçmiş, kaydedilenler, sözlük ve ayarlar yalnızca telefonunuzdadır; <b>Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil</b> ile tamamen silinir.</li>
 </ul></div>
 
@@ -83,30 +83,35 @@ export function privacyHtml(env: QelixaEnv): string {
 <tr><td>Kamera / galeri görseli</td><td>Yalnızca kamera veya galeri düğmesine bastığınızda</td><td>Yazı, telefonun içinde okunur (Android’de Google ML Kit, iPhone’da Apple Vision).</td><td>Görsel hiçbir sunucuya gönderilmez</td></tr>
 <tr><td>Çeviri bildirimi</td><td>Yalnızca Bildir’i kullanırsanız</td><td>Kaynak metin, çeviri, diller, seçtiğiniz neden ve isteğe bağlı notunuz, hatalı veya uygunsuz çevirileri incelemek için veritabanımıza (MongoDB Atlas) kaydedilir. IP adresi veya cihaz kimliği kaydedilmez.</td><td>90 gün sonra otomatik silinir</td></tr>
 <tr><td>IP adresi</td><td>Her istekte (internetin teknik gereği)</td><td>Kötüye kullanımı önleyen istek sayacında kullanılır.</td><td>60 saniye</td></tr>
+<tr><td>Reklam verileri: reklam kimliği (Android Advertising ID / Apple IDFA), IP adresi ve ondan çıkarılan yaklaşık konum, cihaz modeli, işletim sistemi, dil, ağ türü, reklam görüntüleme ve tıklama bilgisi</td><td>Reklam gösterildiğinde</td><td>InMobi Pte. Ltd.’ye doğrudan telefonunuzdan gönderilir; reklam göstermek, reklamları ölçmek ve dolandırıcılığı önlemek için. Kişiselleştirme yalnızca onayınızla yapılır.</td><td>InMobi’nin gizlilik politikasındaki süreler</td></tr>
 </table>
 
 <h2>3. Telefonunuzda saklananlar</h2>
 <p>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük terimleri, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi depolama alanındadır. Bu veriler telefon yedeklerine (Google Drive vb.) dahil edilmez. <b>Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil</b> ile veya uygulamayı kaldırarak tamamen silinir. Geçmişin kaydedilmesini aynı bölümden kapatabilirsiniz.</p>
 
+<h2>3a. Reklamlar ve onayınız</h2>
+<p>${APP} ücretsizdir ve giderleri reklamlarla karşılanır. Reklamları <b>InMobi Pte. Ltd.</b> gösterir ve yukarıdaki reklam verilerini kendi gizlilik politikasına göre işler. Uygulamayı ilk açtığınızda kişiselleştirilmiş reklam için onayınız istenir (KVKK ve GDPR). Onay vermezseniz yalnızca kişiselleştirilmemiş reklam gösterilir. Kararınızı <b>Ayarlar › Veriler ve Gizlilik › Reklam Tercihleri</b>’nden istediğiniz zaman değiştirebilirsiniz. Reklam kimliğinizi telefonunuzun ayarlarından sıfırlayabilir veya silebilirsiniz. Çevirdiğiniz metinler, sesiniz ve fotoğraflarınız reklam şirketiyle hiçbir zaman paylaşılmaz. Reklamları kaldırmak için ücretli bir seçenek yoktur.</p>
+
 <h2>4. Hizmet sağlayıcılar</h2>
-<p>Aşağıdaki şirketler verileri yalnızca bizim adımıza hizmeti sunmak için işler: <b>Cloudflare, Inc.</b> (sunucu ve Meta M2M100 çeviri modeli), <b>Render Services, Inc.</b> (ses ve bildirim sunucusu), <b>MongoDB, Inc.</b> (bildirim veritabanı), <b>Microsoft Corporation</b> (sesli okuma), <b>Google LLC</b> (Android konuşma tanıma ve ML Kit), <b>Apple Inc.</b> (iPhone konuşma tanıma ve Vision). Bu sağlayıcılar, IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süreler boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez. Verileriniz satılmaz, reklam veya profil oluşturma için kullanılmaz.</p>
+<p>Aşağıdaki şirketler verileri hizmeti sunmak için işler: <b>InMobi Pte. Ltd.</b> (reklamlar; kendi politikasıyla bağımsız olarak da işleyebilir), <b>Cloudflare, Inc.</b> (sunucu ve Meta M2M100 çeviri modeli), <b>Render Services, Inc.</b> (ses ve bildirim sunucusu), <b>MongoDB, Inc.</b> (bildirim veritabanı), <b>Microsoft Corporation</b> (sesli okuma), <b>Google LLC</b> (Android konuşma tanıma ve ML Kit), <b>Apple Inc.</b> (iPhone konuşma tanıma ve Vision). Bu sağlayıcılar, IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süreler boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez. Çevirdiğiniz içerik reklam veya profil oluşturma için kullanılmaz; verileriniz satılmaz.</p>
 
 <h2>5. İzinler</h2>
 <ul>
 <li><b>Mikrofon:</b> Yalnızca mikrofon düğmesine bastığınızda ve dinleme süresince kullanılır; arka planda dinleme yapılmaz.</li>
 <li><b>Kamera:</b> Yalnızca kamera düğmesine bastığınızda kullanılır.</li>
-<li><b>İnternet:</b> Çeviri ve sesli okuma için.</li>
+<li><b>İnternet:</b> Çeviri, sesli okuma ve reklamlar için.</li>
+<li><b>Reklam kimliği (Android 13 ve üzeri):</b> Yalnızca reklamlar için ve telefonunuzun reklam ayarlarına uygun olarak kullanılır.</li>
 </ul>
-<p>Konum, rehber, galeri okuma veya reklam kimliği izni istenmez. Galeriden görsel, telefonun kendi seçicisiyle yalnızca sizin seçtiğiniz tek fotoğraf olarak alınır.</p>
+<p>Konum, rehber veya galeri okuma izni istenmez. Galeriden görsel, telefonun kendi seçicisiyle yalnızca sizin seçtiğiniz tek fotoğraf olarak alınır.</p>
 
 <h2>6. Güvenlik</h2>
 <p>Uygulama ile sunucularımız arasındaki tüm iletişim HTTPS (TLS) ile şifrelenir. Hizmetlere erişim şifreleri yalnızca sunucularda tutulur, uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır.</p>
 
 <h2>7. Çocuklar</h2>
-<p>Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz.</p>
+<p>Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz. Çocuklara yönelik kişiselleştirilmiş reklam bilerek gösterilmez.</p>
 
 <h2>8. Haklarınız (KVKK ve GDPR)</h2>
-<p>Sunucularımızda size bağlanabilecek bir hesap veya içerik kaydı tutulmadığı için erişilecek ya da silinecek kişisel kayıt bulunmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için bize yazın: ${c.html}</p>
+<p>Sunucularımızda size bağlanabilecek bir hesap veya içerik kaydı tutulmadığı için erişilecek ya da silinecek kişisel kayıt bulunmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Reklam onayınızı istediğiniz zaman geri alabilirsiniz; reklam verilerine ilişkin talepleriniz için InMobi’ye başvurabilirsiniz. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için bize yazın: ${c.html}</p>
 
 <h2>9. Yapay zekâ ile çeviri</h2>
 <div class="box warn">Çeviriler yapay zekâ ile yapılır ve hata içerebilir. Tıbbi, hukuki veya resmî metinleri kullanmadan önce bir uzmana doğrulatın.</div>
@@ -115,7 +120,7 @@ export function privacyHtml(env: QelixaEnv): string {
 <p>Bu politika değişirse güncel hâli, yeni tarihiyle bu sayfada yayımlanır.</p>
 
 <h2>English summary</h2>
-<p>${APP} has no user accounts. Text you translate, text read aloud and web addresses you enter are processed only to answer the request and are not stored on our servers. Photos are read on the device and never uploaded. Speech is converted by the phone's own speech service (Google/Apple). History, saved items, glossary and settings stay on your phone and are excluded from backups; "Delete all my data" in Settings › Data and privacy removes them. If you use "Report translation", the source text, the translation, the languages, the reason and your optional note are stored without IP address or device ID and deleted automatically after 90 days. IP addresses are used for 60 seconds for rate limiting. Processors: Cloudflare, Render, MongoDB, Microsoft, Google, Apple. No ads, analytics or tracking; data is never sold. The app is not directed at children under 13. Translations are AI-generated and may contain mistakes. Contact: ${c.html}</p>`,
+<p>${APP} has no user accounts. Text you translate, text read aloud and web addresses you enter are processed only to answer the request and are not stored on our servers. Photos are read on the device and never uploaded. Speech is converted by the phone's own speech service (Google/Apple). History, saved items, glossary and settings stay on your phone and are excluded from backups; "Delete all my data" in Settings › Data and privacy removes them. If you use "Report translation", the source text, the translation, the languages, the reason and your optional note are stored without IP address or device ID and deleted automatically after 90 days. IP addresses are used for 60 seconds for rate limiting. The app is free and shows ads served by InMobi, which may process your advertising ID, IP address, approximate location, device information and ad interactions; personalised ads are shown only with your consent, which you can change in Settings › Data and privacy › Ad preferences. Translated text, voice and photos are never shared with the ad company. Processors: InMobi, Cloudflare, Render, MongoDB, Microsoft, Google, Apple. No analytics; data is never sold. The app is not directed at children under 13. Translations are AI-generated and may contain mistakes. Contact: ${c.html}</p>`,
   );
 }
 
@@ -127,7 +132,9 @@ export function termsHtml(env: QelixaEnv): string {
 <p><small>Son güncelleme: ${POLICY_DATE}</small></p>
 <div class="box warn"><b>Yapay zekâ uyarısı:</b> Çeviriler yapay zekâ ile yapılır ve hata içerebilir. Tıbbi, hukuki veya resmî metinleri kullanmadan önce bir uzmana doğrulatın. Çeviriler profesyonel tercümanın yerini tutmaz ve resmî belge olarak kullanılamaz.</div>
 <h2>1. Hizmet</h2>
-<p>${APP}; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Çeviri, Meta M2M100 yapay zekâ modeliyle üretilir.</p>
+<p>${APP}; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Uygulama GitHub üzerinden dağıtılır; ücret alınmaz ve uygulama içi satın alma yoktur. Çeviri, Meta M2M100 yapay zekâ modeliyle üretilir.</p>
+<h2>1a. Reklamlar</h2>
+<p>Uygulama InMobi tarafından sunulan reklamlar içerir. Reklamların içeriğinden reklam veren sorumludur; reklamlardan açılan siteler ve yapılan satın almalar kendi şartlarına tabidir. Reklamları kaldırmak için ücretli bir seçenek yoktur. Reklamla ilgili veriler <a href="/privacy">Gizlilik Politikası</a>’nda açıklanmıştır.</p>
 <h2>2. Kabul edilebilir kullanım</h2>
 <ul>
 <li>Uygulamayı yasa dışı içerik, nefret söylemi, taciz, dolandırıcılık veya başkalarının haklarını ihlal eden içerikler için kullanmayın.</li>
@@ -160,6 +167,7 @@ export function dataDeletionHtml(env: QelixaEnv): string {
 <ul>
 <li>Çevrilen ve sesli okunan metinler ile web adresleri sunucuda saklanmaz (0 gün).</li>
 <li>İstek sınırı için kullanılan IP sayaçları 60 saniye sonra silinir.</li>
+<li>Reklam verileri InMobi tarafından işlenir. Kişiselleştirilmiş reklam onayınızı <b>Ayarlar › Veriler ve Gizlilik › Reklam Tercihleri</b>’nden geri alabilir, reklam kimliğinizi telefonunuzun ayarlarından silebilir ve InMobi’den verilerinizin silinmesini isteyebilirsiniz.</li>
 <li>Bildir ile gönderilen bildirimler 90 gün sonra otomatik silinir. Daha önce silinmesini istiyorsanız bildirimin metnini belirterek bize yazın: ${c.html}</li>
 </ul>`,
   );

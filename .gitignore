@@ -10,3 +10,5 @@ qelixa-mobile/android/
 qelixa-mobile/ios/
 *.keystore
 *.jks
+.pytest_cache/
+*.log

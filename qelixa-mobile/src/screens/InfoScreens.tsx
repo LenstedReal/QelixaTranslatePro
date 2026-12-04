@@ -161,7 +161,7 @@ export function PrivacyScreen() {
       <PageHeader title="Gizlilik Politikası" />
       <Body doc>
         <Box title="Kısaca">
-          Hesap yok, anonim hesap da açılmaz. Çevirdiğiniz ve sesli okunan metinler saklanmaz. Fotoğraflar telefonunuzdan çıkmaz. Reklam, analitik ve izleme yok; verileriniz satılmaz.
+          Hesap yok, anonim hesap da açılmaz. Çevirdiğiniz ve sesli okunan metinler saklanmaz ve reklam şirketiyle paylaşılmaz. Fotoğraflar telefonunuzdan çıkmaz. Uygulama ücretsizdir ve reklamlarla desteklenir (InMobi). Kişiselleştirilmiş reklam yalnızca izin verirseniz gösterilir. Verileriniz satılmaz.
         </Box>
         <H>Veriler ve Saklama Süreleri</H>
         <Item icon="languages" label="Çevrilecek metin" text="Çevir’e dokunduğunuzda çevrilmek üzere Cloudflare’a gönderilir. Saklanmaz; yalnızca çeviri yapılırken bellekte tutulur." />
@@ -171,22 +171,26 @@ export function PrivacyScreen() {
         <Item icon="camera" label="Kamera ve galeri" text="Yalnızca kamera veya galeri düğmesine bastığınızda kullanılır. Yazı telefonunuzun içinde okunur (Android’de Google ML Kit, iPhone’da Apple Vision); görsel telefonunuzdan dışarı gönderilmez." />
         <Item icon="flag" label="Çeviri bildirimi" text="Yalnızca Bildir’i kullanırsanız kaynak metin, çeviri, diller, seçtiğiniz neden ve notunuz MongoDB Atlas’ta saklanır. IP adresi ve cihaz kimliği kaydedilmez. Bildirim 90 gün sonra kendiliğinden silinir." />
         <Item icon="lock" label="IP adresi" text="Her istekte, kötüye kullanımı önleyen sayaçta kullanılır ve 60 saniye sonra silinir." />
+        <H>Reklamlar</H>
+        <P>Qelixa ücretsizdir; giderleri reklamlarla karşılanır. Reklamları InMobi Pte. Ltd. gösterir. Reklam gösterilirken InMobi; reklam kimliğini (Android Advertising ID / Apple IDFA), IP adresini, IP’den çıkarılan yaklaşık konumu, cihaz modeli, işletim sistemi, dil ve ağ bilgisini, reklam görüntüleme ve tıklama bilgisini işleyebilir. Bu veriler reklam göstermek, reklamları ölçmek ve dolandırıcılığı önlemek için kullanılır ve InMobi’nin kendi gizlilik politikasına tabidir. Çevirdiğiniz metinler, sesiniz ve fotoğraflarınız reklam şirketiyle hiçbir zaman paylaşılmaz.</P>
+        <Item icon="shieldCheck" label="Onayınız" text="Uygulamayı ilk açtığınızda kişiselleştirilmiş reklam için izninizi sorarız (KVKK ve GDPR). İzin vermezseniz yalnızca kişiselleştirilmemiş reklam görürsünüz. Kararınızı Ayarlar › Veriler ve Gizlilik › Reklam Tercihleri’nden istediğiniz zaman değiştirebilirsiniz." />
+        <Item icon="user" label="Reklam kimliği" text="Telefonunuzun ayarlarından reklam kimliğinizi sıfırlayabilir veya silebilirsiniz (Android: Ayarlar › Gizlilik › Reklamlar; iPhone: Ayarlar › Gizlilik ve Güvenlik › İzleme). Bu durumda reklamlar kişiselleştirilmez." />
         <H>Bu Telefondaki Veriler</H>
         <P>Çeviri geçmişi (en fazla 500 kayıt), kaydedilenler, sözlük, ayarlar ve kayıtlı okuma sesleri yalnızca uygulamanın kendi alanında saklanır ve telefon yedeklerine (Google Drive vb.) dahil edilmez. Hepsi Ayarlar › Veriler ve Gizlilik › Tüm Verilerimi Sil ile veya uygulamayı kaldırarak tamamen silinir. Geçmişin kaydedilmesini aynı bölümden kapatabilirsiniz.</P>
         <SecondaryButton text="Ayarlar’a Git" icon="settings" onPress={() => navigate('settings')} style={{ marginHorizontal: t.sp(20) }} />
         <H>Hizmet Sağlayıcılar</H>
-        <P>Cloudflare, Inc. (çeviri ve uygulamanın altyapısı), Render Services, Inc. (sesli okuma ve bildirimlerin altyapısı), MongoDB, Inc. (bildirimlerin saklanması), Microsoft Corporation (sesli okuma), Google LLC (Android’de konuşma tanıma ve ML Kit), Apple Inc. (iPhone’da konuşma tanıma ve Vision). Bu şirketler verileri yalnızca hizmeti sunmak için işler; IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süre boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez.</P>
+        <P>InMobi Pte. Ltd. (reklamlar), Cloudflare, Inc. (çeviri ve uygulamanın altyapısı), Render Services, Inc. (sesli okuma ve bildirimlerin altyapısı), MongoDB, Inc. (bildirimlerin saklanması), Microsoft Corporation (sesli okuma), Google LLC (Android’de konuşma tanıma ve ML Kit), Apple Inc. (iPhone’da konuşma tanıma ve Vision). Bu şirketler verileri yalnızca hizmeti sunmak için işler; IP adresi ve zaman gibi teknik kayıtları kendi gizlilik politikalarında belirtilen süre boyunca tutabilir. ML Kit, yazı tanımanın performansıyla ilgili teknik ölçümleri Google’a gönderebilir; görselin kendisi gönderilmez.</P>
         <H>Diğer</H>
-        <Item icon="mic" label="İzinler" text="Mikrofon ve kamera yalnızca ilgili düğmeye bastığınızda kullanılır; arka planda dinleme yapılmaz. Konum, rehber veya reklam kimliği izni istenmez." />
+        <Item icon="mic" label="İzinler" text="Mikrofon ve kamera yalnızca ilgili düğmeye bastığınızda kullanılır; arka planda dinleme yapılmaz. Konum veya rehber izni istenmez. Reklam kimliği yalnızca reklamlar için ve telefonunuzun reklam ayarlarına uygun olarak kullanılır." />
         <Item icon="lock" label="Güvenlik" text="Tüm bağlantılar şifrelidir (HTTPS). Hizmetlere erişim şifreleri uygulamanın içinde bulunmaz. Kötüye kullanıma karşı istek sınırı uygulanır." />
-        <Item icon="user" label="Çocuklar" text="Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz." />
-        <Item icon="shieldCheck" label="Haklarınız (KVKK ve GDPR)" text="Qelixa’da size bağlanabilecek bir hesap veya içerik kaydı tutulmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Gönderdiğiniz bir bildirimin 90 günü beklemeden silinmesini istemek için web sayfasındaki iletişim adresine yazın." />
+        <Item icon="user" label="Çocuklar" text="Uygulama 13 yaşından küçük çocuklara yönelik değildir ve bilerek çocuklardan kişisel veri toplamaz. Çocuklara yönelik veya kişiselleştirilmiş reklam hedeflemesi bilerek yapılmaz." />
+        <Item icon="shieldCheck" label="Haklarınız (KVKK ve GDPR)" text="Qelixa’da size bağlanabilecek bir hesap veya içerik kaydı tutulmaz; telefonunuzdaki veriler tamamen sizin kontrolünüzdedir. Reklam iznini istediğiniz zaman geri alabilirsiniz. Reklam verileriyle ilgili haklarınız için InMobi’ye, bildirimlerin 90 günü beklemeden silinmesi için web sayfasındaki iletişim adresine başvurabilirsiniz." />
         <Box title="Yapay Zekâ ile Çeviri" tone="red">
           {AI_NOTICE}
         </Box>
         <WebLink path="/privacy" label="Politikanın Web Sürümü" />
         <T v="small" color={t.c.muted} style={{ textAlign: 'center', fontSize: t.fs(13.5) }}>
-          Son güncelleme: 4 Aralık 2026
+          Son güncelleme: 5 Aralık 2026
         </T>
       </Body>
     </View>
@@ -202,9 +206,10 @@ export function TermsScreen() {
           {`${AI_NOTICE} Çeviriler profesyonel tercümanın yerini tutmaz ve resmî belge olarak kullanılamaz.`}
         </Box>
         <H>Şartlar</H>
-        <Item icon="sparkles" label="1. Hizmet" text="Qelixa Translate Pro; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Çeviriler yapay zekâ ile üretilir." />
+        <Item icon="sparkles" label="1. Hizmet" text="Qelixa Translate Pro; metin, ses, görsel, belge ve web sayfası çevirisi ile sesli okuma sunan ücretsiz bir mobil uygulamadır. Uygulama GitHub üzerinden dağıtılır, ücret alınmaz ve uygulama içi satın alma yoktur. Çeviriler yapay zekâ ile üretilir." />
         <Item icon="shieldCheck" label="2. Kabul edilebilir kullanım" text="Uygulamayı yasa dışı içerik, nefret söylemi, taciz, dolandırıcılık veya başkalarının haklarını ihlal eden içerikler için kullanmayın. Hizmete otomatik toplu istek göndermeyin, istek sınırlarını aşmaya çalışmayın, hizmeti tersine mühendislikle kötüye kullanmayın. Uygunsuz veya hatalı bir çeviriyle karşılaşırsanız Bildir düğmesini kullanın." />
         <Item icon="globe" label="3. Üçüncü taraf hizmetler" text="Çeviri ve sesli okuma Cloudflare, Render ve Microsoft hizmetlerine dayanır. Bu hizmetlerin ücretsiz kullanım sınırları dolduğunda veya hizmetler kesintiye uğradığında bazı özellikler geçici olarak çalışmayabilir; bu durumda sesli okuma telefonun sesiyle devam eder." />
+        <Item icon="sparkles" label="3a. Reklamlar" text="Uygulama, InMobi tarafından sunulan reklamlar içerir. Reklamların içeriğinden reklam veren sorumludur; reklamlardan açılan siteler ve satın almalar kendi şartlarına tabidir. Reklamları kaldırmak için ücretli bir seçenek yoktur." />
         <Item icon="user" label="4. İçeriğiniz" text="Çevirdiğiniz metinler size aittir. Metinler yalnızca hizmeti sunmak için işlenir ve saklanmaz (bkz. Gizlilik Politikası)." />
         <Item icon="alert" label="5. Garanti reddi ve sorumluluk" text="Uygulama “olduğu gibi” sunulur. Çevirilerin doğruluğu, eksiksizliği veya belirli bir amaca uygunluğu garanti edilmez. Yasaların izin verdiği ölçüde, çevirilere dayanılarak verilen kararlardan doğan zararlardan geliştirici sorumlu tutulamaz." />
         <Item icon="refresh" label="6. Değişiklikler ve iletişim" text="Bu şartlar güncellenebilir; güncel hâli uygulamada ve web sayfasında yayımlanır. Sorularınız için web sayfasındaki iletişim adresine yazabilirsiniz." />

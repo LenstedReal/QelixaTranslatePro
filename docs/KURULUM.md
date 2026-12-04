@@ -16,7 +16,7 @@ Actions › **Cloudflare Worker** › **Run workflow**. Bitince özet bölümün
 ### 3. APK doğru adresle kendiliğinden derlenir
 Cloudflare Worker iş akışı başarıyla bitince **Android APK** iş akışı kendiliğinden başlar. APK, çeviri adresini Cloudflare'den kendisi bulur ve çalıştığını denetler; elle adres yazmanız gerekmez. Başlamazsa veya yeniden derlemek isterseniz: Actions › **Android APK** › **Run workflow**.
 
-APK'yı indirmek için: repo › **Releases › Latest APK › qelixa-translate-pro.apk**. Telefonda bilinmeyen kaynaklardan yüklemeye izin verip kurun.
+APK'yı indirmek için: repo › **Releases** › en son sürüm › **qelixa-translate-pro.apk**. Telefonda bilinmeyen kaynaklardan yüklemeye izin verip kurun.
 
 Not: Android APK özetinde "Çeviri adresi bulunamadı" notunu görürseniz 2. adımı tamamlayın, sonra Android APK iş akışını yeniden çalıştırın. Kendi adresinizi kullanmak isterseniz `EXPO_PUBLIC_QELIXA_API_URL` adlı bir **Variable** ekleyin; bu değişken varsa her zaman o kullanılır.
 
@@ -50,10 +50,27 @@ Sonra Actions › **Cloudflare Worker** › **Run workflow**. APK'yı yeniden de
 
 ---
 
-## Play Store'a hazırlık (sonra)
-- Variable `SUPPORT_EMAIL` = iletişim e-postanız (gizlilik sayfasında görünür), ardından Cloudflare Worker'ı yeniden çalıştırın.
-- Actions › **Play imza anahtarı oluştur** (bir kez) → artifact'taki `SECRETS.txt` değerlerini secret olarak ekleyin → Android APK iş akışı imzalı **AAB** dosyasını da üretir (Play AAB ister).
-- Veri güvenliği formu ve mağaza metinleri: [PLAY_STORE.md](PLAY_STORE.md).
+## İmza anahtarı (bir kez, Termux'ta)
+APK'lar hep aynı anahtarla imzalanmalı; yoksa kullanıcılar yeni sürümü eski sürümün üstüne kuramaz. Depo herkese açık olduğu için anahtar **Actions'ta üretilmez**; telefonunuzda üretilir ve yalnızca GitHub Secrets'a girer.
+
+```sh
+pkg install openjdk-17 gh
+gh auth login
+cd ~/QelixaTranslatePro
+keytool -genkeypair -keystore ~/qelixa.keystore -alias qelixa -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Qelixa Translate Pro"
+base64 -w0 ~/qelixa.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # keytool'a verdiğiniz şifre
+gh secret set ANDROID_KEY_PASSWORD        # aynı şifre
+gh secret set ANDROID_KEY_ALIAS --body qelixa
+cp ~/qelixa.keystore ~/storage/downloads/   # yedek: güvenli bir yerde saklayın, repoya KOYMAYIN
+```
+
+Anahtarı ve şifresini kaybederseniz, telefonlar yeni sürümleri güncelleme olarak kabul etmez.
+
+## Yeni sürüm yayımlama
+1. `qelixa-mobile/app.json` içindeki `version` değerini artırın (ör. 1.0.1).
+2. `CHANGELOG.md` dosyasının en üstüne yeni bir `## 1.0.1 — tarih` bölümü yazın.
+3. Push edin. Android iş akışı APK'yı derler ve **v1.0.1** adıyla, bu notlarla birlikte Releases'a koyar.
 
 ## Sorun giderme
 | Belirti | Çözüm |
